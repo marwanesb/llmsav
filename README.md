@@ -1,306 +1,245 @@
-LLM Agent SAV – AI Customer Support System
-📌 Project Overview
+<div align="center">
 
-The LLM Agent SAV System is an AI-powered platform designed to assist customer support teams in managing client requests efficiently.
+# 🤖 LLM Agent SAV
+### AI-Powered Customer Support Automation System
 
-The system processes incoming emails using a multi-agent architecture, where each agent performs a specific task such as:
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 
-understanding the customer's request
+*An intelligent multi-agent platform that automates customer email processing, validation, and response generation for After-Sales Service (SAV) teams.*
 
-extracting important information
+[Features](#-features) • [Architecture](#-architecture) • [Agents](#-agents) • [Installation](#-installation) • [Dashboard](#-dashboard) • [Roadmap](#-roadmap)
 
-validating the data
+</div>
 
-retrieving relevant cases
+---
 
-generating suggested responses
+## 📌 Overview
 
-Support agents interact with the system through a dashboard interface where they can review emails, view AI-generated suggestions, and follow the full processing pipeline.
+The **LLM Agent SAV System** is an AI-powered platform designed to assist customer support teams in managing client requests efficiently. It processes incoming emails using a **multi-agent pipeline**, where each agent performs a specialized task — from understanding the request to generating a suggested reply.
 
-🧠 System Architecture
+Support agents interact via a **dashboard** where they can review emails, view AI-generated suggestions, and monitor the full processing pipeline in real time.
 
-The platform uses a multi-agent pipeline where each agent performs a specific role.
+---
 
-Email
-  ↓
-Agent 1 – Email Reception
-  ↓
-Agent 2 – OCR Extraction
-  ↓
-Agent 3 – Intent Detection & Entity Extraction
-  ↓
-Agent 4 – Validation
-  ↓
-Agent 5 – Case Retrieval
-  ↓
-Agent 6 – Response Generation
-  ↓
-Agent 7 – Follow-up
+## ✨ Features
 
-All agents are coordinated by an Orchestrator Agent.
+| Feature | Description |
+|---|---|
+| 📥 **Email Ingestion** | Automatically receives and parses customer emails |
+| 🔍 **OCR Extraction** | Extracts text from PDF/image attachments |
+| 🧠 **Intent Detection** | Identifies request type (SAV, Warranty, Info) |
+| ✅ **Data Validation** | Validates VIN, mileage, and required fields |
+| 🗂️ **Case Retrieval** | Finds similar past tickets and solutions |
+| 💬 **Response Generation** | Suggests replies with confidence scores |
+| 🔁 **Follow-up Automation** | Sends follow-up emails when data is missing |
 
-🤖 Agents Description
-Orchestrator Agent
+---
 
-Controls the workflow and ensures agents run in the correct order.
+## 🏗️ Architecture
 
-Responsibilities:
+The platform uses a **7-agent sequential pipeline** coordinated by an Orchestrator Agent:
 
-Coordinate agent execution
+```
+📧 Incoming Email
+       │
+       ▼
+┌─────────────────────┐
+│  Orchestrator Agent │  ← Controls workflow & data flow
+└──────────┬──────────┘
+           │
+    ┌──────▼──────┐
+    │   Agent 1   │  📥 Email Reception
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 2   │  🔍 OCR & Document Extraction
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 3   │  🧠 Intent Detection & Entity Extraction
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 4   │  ✅ Validation
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 5   │  🗂️ Case Retrieval
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 6   │  💬 Response Generation
+    └──────┬──────┘
+    ┌──────▼──────┐
+    │   Agent 7   │  🔁 Follow-up (triggered if data missing)
+    └─────────────┘
+```
 
-Manage the pipeline
+---
 
-Handle data flow between agents
+## 🤖 Agents
 
-Agent 1 — Email Reception
+<details>
+<summary><b>🎛️ Orchestrator Agent</b></summary>
 
-Receives incoming customer emails.
+Controls the entire workflow, ensures agents execute in the correct order, and manages data flow between agents.
+</details>
 
-Responsibilities:
+<details>
+<summary><b>Agent 1 — 📥 Email Reception</b></summary>
 
-Retrieve customer emails
+Receives incoming customer emails, extracts metadata, and sends content into the pipeline.
+</details>
 
-Extract metadata
+<details>
+<summary><b>Agent 2 — 🔍 OCR & Document Extraction</b></summary>
 
-Send email content to the pipeline
+Processes PDF and image attachments using OCR, extracts text, and merges it with the email body.
+</details>
 
-Agent 2 — OCR & Document Extraction
+<details>
+<summary><b>Agent 3 — 🧠 Intent Detection & Entity Extraction</b></summary>
 
-Extracts text from attachments such as images or PDFs.
+Analyzes email content to identify the request type and extract key entities:
 
-Responsibilities:
+- **Request types:** SAV · Warranty · Information
+- **Extracted entities:** VIN · Vehicle model · Mileage · Issue description · Customer info
+</details>
 
-OCR processing
+<details>
+<summary><b>Agent 4 — ✅ Validation</b></summary>
 
-Text extraction
+Validates data from Agent 3 — checks required fields, VIN format, and vehicle info.
 
-Merge attachment text with email content
-
-Agent 3 — Intent Detection & Entity Extraction
-
-Analyzes the email to understand the customer's request.
-
-Responsibilities:
-
-Identify request type:
-
-SAV
-
-Warranty
-
-Information
-
-Extract entities such as:
-
-VIN
-
-Vehicle model
-
-Mileage
-
-Issue description
-
-Customer information
-
-Agent 4 — Validation Agent
-
-Validates data extracted by Agent 3.
-
-Responsibilities:
-
-Check required fields
-
-Validate VIN format
-
-Validate vehicle information
-
-Detect missing data
-
-Example output:
-
+```json
 {
   "status": "validated",
   "missing_fields": [],
   "errors": []
 }
+```
 
-If information is missing, the system triggers Agent 7.
+> ⚠️ If data is missing, **Agent 7** (Follow-up) is automatically triggered.
+</details>
 
-Agent 5 — Case Retrieval
+<details>
+<summary><b>Agent 5 — 🗂️ Case Retrieval</b></summary>
 
-Searches for similar past cases.
+Searches historical support tickets for similar cases, suggests solutions, and references the knowledge base.
+</details>
 
-Responsibilities:
+<details>
+<summary><b>Agent 6 — 💬 Response Generator</b></summary>
 
-Retrieve similar support tickets
+Generates multiple suggested replies with confidence scores to assist agents in responding to customers.
+</details>
 
-Suggest solutions
+<details>
+<summary><b>Agent 7 — 🔁 Follow-Up Agent</b></summary>
 
-Provide knowledge base references
+Automatically sends follow-up emails when required information is missing:
 
-Agent 6 — Response Generator
-
-Generates suggested replies for support agents.
-
-Responsibilities:
-
-Generate multiple response suggestions
-
-Provide confidence scores
-
-Assist agents in replying to customers
-
-Agent 7 — Follow-Up Agent
-
-Sends follow-up emails when information is missing.
-
-Example:
-
+```
 Subject: Additional information required
 
 Hello,
-
 To process your request, we need additional information.
-
 Please provide the missing details.
 
-Best regards,
-Support Team
-🖥 Frontend Dashboard
+Best regards, Support Team
+```
+</details>
 
-The system provides a support dashboard for customer service agents.
+---
 
-Email List
+## 🖥️ Dashboard
 
-Displays all received emails.
+The frontend dashboard gives support agents full visibility and control:
 
-Information shown:
+- **📋 Email List** — View all received emails with customer, subject, date, and status
+- **📨 Email View** — Full email content, customer details, and attachments
+- **💡 AI Suggestions** — Review, select, and send AI-generated reply suggestions
+- **📊 Pipeline Visualization** — Monitor each agent's input, output, and processing status in real time
 
-Customer
+```
+Agent 3 – Example Output
+┌─────────────────────────────────┐
+│ Input:  Customer email text     │
+│ Output:                         │
+│   Intent  → Mechanical issue    │
+│   VIN     → extracted ✓         │
+│   Model   → detected ✓          │
+└─────────────────────────────────┘
+```
 
-Subject
+---
 
-Date
+## ⚙️ Tech Stack
 
-Status
+| Layer | Technologies |
+|---|---|
+| **Backend** | Python · FastAPI |
+| **AI & Agents** | LangGraph · LangChain · OpenRouter |
+| **Frontend** | React · TailwindCSS |
+| **Infrastructure** | Docker · Docker Compose |
 
-Email View
+---
 
-When an email is opened, the support agent can see:
+## 📁 Project Structure
 
-Full email content
-
-Customer details
-
-Attachments
-
-AI Suggested Replies
-
-The system generates multiple response suggestions.
-
-The agent can:
-
-review suggestions
-
-select one
-
-send it to the customer
-
-Pipeline Visualization
-
-The dashboard also displays the AI processing pipeline.
-
-For each step the user can see:
-
-Input data
-
-Output results
-
-Processing status
-
-Example:
-
-Agent 3
-Input: Customer email text
-
-Output:
-Intent → Mechanical issue
-VIN → extracted
-Vehicle model → detected
-⚙️ Tech Stack
-Backend
-
-Python
-FastAPI
-
-AI & Agents
-
-LangGraph
-LangChain
-OpenRouter (LLM API)
-
-Frontend
-
-React
-TailwindCSS
-
-Infrastructure
-
-Docker
-Docker Compose
-
-📁 Project Structure
-SAV-support-system
-│
-├── backend
-│   ├── agents
-│   ├── api
-│   ├── models
-│   ├── core
+```
+SAV-support-system/
+├── backend/
+│   ├── agents/          # Individual agent implementations
+│   ├── api/             # FastAPI routes
+│   ├── models/          # Data models
+│   ├── core/            # Core utilities & orchestrator
 │   └── main.py
-│
-├── frontend
-│
-├── data
-│
-├── docker
-│
+├── frontend/            # React dashboard
+├── data/                # Sample data & knowledge base
+├── docker/              # Docker configuration
 ├── requirements.txt
-│
 └── README.md
-🚀 Installation
+```
 
-Clone the repository
+---
 
+## 🚀 Installation
+
+**1. Clone the repository**
+```bash
 git clone https://github.com/your-repository/sav-ai-support-system.git
-
-Move into the project
-
 cd sav-ai-support-system
+```
 
-Install dependencies
-
+**2. Install dependencies**
+```bash
 pip install -r requirements.txt
+```
 
-Run the backend server
-
+**3. Run the backend server**
+```bash
 python main.py
-🔮 Future Improvements
+```
 
-Possible enhancements:
+---
 
-CRM integration
+## 🔮 Roadmap
 
-ServiceNow ticket creation
+- [ ] CRM integration
+- [ ] ServiceNow ticket creation
+- [ ] Semantic search across case history
+- [ ] Sentiment analysis on incoming emails
+- [ ] SLA risk prediction
 
-Semantic search
+---
 
-Sentiment analysis
+## 👥 Contributors
 
-SLA risk prediction
+This project is developed by a team building an AI-powered SAV automation system. Each team member is responsible for one or more agents in the pipeline.
 
-👥 Contributors
+---
 
-This project is developed by a team working on an AI-powered SAV automation system.
-
-Each team member is responsible for developing one or more agents in the pipeline.
+<div align="center">
+  <sub>Built with ❤️ using LangGraph, FastAPI, and React</sub>
+</div>
