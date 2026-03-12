@@ -1,58 +1,66 @@
-SAV AI Multi-Agent Support System
-Project Overview
+LLM Agent SAV – AI Customer Support System
+📌 Project Overview
 
-The SAV AI Multi-Agent Support System is an intelligent platform designed to assist customer support teams in handling client emails efficiently.
+The LLM Agent SAV System is an AI-powered platform designed to assist customer support teams in managing client requests efficiently.
 
-The system automatically analyzes incoming customer emails and uses a multi-agent AI architecture to:
+The system processes incoming emails using a multi-agent architecture, where each agent performs a specific task such as:
 
-Understand customer requests
+understanding the customer's request
 
-Extract important information
+extracting important information
 
-Validate the data
+validating the data
 
-Retrieve relevant cases
+retrieving relevant cases
 
-Generate suggested responses
+generating suggested responses
 
-Send follow-up emails if information is missing
+Support agents interact with the system through a dashboard interface where they can review emails, view AI-generated suggestions, and follow the full processing pipeline.
 
-Support agents interact with the system through a dashboard interface, where they can view emails, AI suggestions, and the full processing pipeline.
+🧠 System Architecture
 
-System Architecture
+The platform uses a multi-agent pipeline where each agent performs a specific role.
 
-The system is built around a multi-agent pipeline where each agent performs a specific task.
+Email
+  ↓
+Agent 1 – Email Reception
+  ↓
+Agent 2 – OCR Extraction
+  ↓
+Agent 3 – Intent Detection & Entity Extraction
+  ↓
+Agent 4 – Validation
+  ↓
+Agent 5 – Case Retrieval
+  ↓
+Agent 6 – Response Generation
+  ↓
+Agent 7 – Follow-up
 
-Pipeline workflow:
+All agents are coordinated by an Orchestrator Agent.
 
-Email → Agent 1 → Agent 2 → Agent 3 → Agent 4 → Agent 5 → Agent 6
-                                   ↓
-                               Agent 7
-
-Agents are coordinated by an Orchestrator Agent.
-
-Agents Description
+🤖 Agents Description
 Orchestrator Agent
 
-The orchestrator manages the workflow and ensures that agents are executed in the correct order.
+Controls the workflow and ensures agents run in the correct order.
 
 Responsibilities:
 
-Coordinate the pipeline
+Coordinate agent execution
 
-Manage agent execution
+Manage the pipeline
 
-Control data flow between agents
+Handle data flow between agents
 
 Agent 1 — Email Reception
 
-Receives and processes incoming customer emails.
+Receives incoming customer emails.
 
 Responsibilities:
 
 Retrieve customer emails
 
-Extract basic metadata
+Extract metadata
 
 Send email content to the pipeline
 
@@ -64,21 +72,25 @@ Responsibilities:
 
 OCR processing
 
-Extract text from documents
+Text extraction
 
-Merge extracted text with email content
+Merge attachment text with email content
 
 Agent 3 — Intent Detection & Entity Extraction
 
-Analyzes the email content to understand the customer's request.
+Analyzes the email to understand the customer's request.
 
 Responsibilities:
 
-Identify the customer intent
+Identify request type:
 
-Classify the request (SAV / Warranty / Information)
+SAV
 
-Extract key entities such as:
+Warranty
+
+Information
+
+Extract entities such as:
 
 VIN
 
@@ -92,7 +104,7 @@ Customer information
 
 Agent 4 — Validation Agent
 
-Validates the data extracted by Agent 3.
+Validates data extracted by Agent 3.
 
 Responsibilities:
 
@@ -100,11 +112,11 @@ Check required fields
 
 Validate VIN format
 
-Validate vehicle data
+Validate vehicle information
 
-Detect missing information
+Detect missing data
 
-Output example:
+Example output:
 
 {
   "status": "validated",
@@ -112,65 +124,57 @@ Output example:
   "errors": []
 }
 
-If data is incomplete, the system triggers Agent 7 (Follow-Up Agent).
+If information is missing, the system triggers Agent 7.
 
 Agent 5 — Case Retrieval
 
-Searches for similar cases or knowledge base articles.
+Searches for similar past cases.
 
 Responsibilities:
 
-Retrieve similar past tickets
+Retrieve similar support tickets
 
 Suggest solutions
 
-Provide context for response generation
+Provide knowledge base references
 
-Agent 6 — Response Generation
+Agent 6 — Response Generator
 
-Generates suggested replies for the support agent.
+Generates suggested replies for support agents.
 
 Responsibilities:
 
-Create multiple response suggestions
+Generate multiple response suggestions
 
 Provide confidence scores
 
-Assist the support agent in replying to the customer
+Assist agents in replying to customers
 
 Agent 7 — Follow-Up Agent
 
-Automatically sends follow-up emails when information is missing.
+Sends follow-up emails when information is missing.
 
-Example cases:
+Example:
 
-Missing VIN
-
-Missing documents
-
-Incomplete issue description
-
-Example message:
+Subject: Additional information required
 
 Hello,
 
 To process your request, we need additional information.
 
-Please provide the missing details so we can assist you.
+Please provide the missing details.
 
 Best regards,
 Support Team
-Frontend Dashboard
+🖥 Frontend Dashboard
 
-The system provides a support agent dashboard where users can interact with the system.
-
-Main features:
+The system provides a support dashboard for customer service agents.
 
 Email List
 
-Displays all received customer emails.
+Displays all received emails.
 
-Information displayed:
+Information shown:
 
 Customer
 
@@ -182,7 +186,7 @@ Status
 
 Email View
 
-When a support agent selects an email, they can see:
+When an email is opened, the support agent can see:
 
 Full email content
 
@@ -192,21 +196,19 @@ Attachments
 
 AI Suggested Replies
 
-The system generates multiple reply suggestions.
+The system generates multiple response suggestions.
 
-The support agent can:
+The agent can:
 
-Review suggestions
+review suggestions
 
-Select one
+select one
 
-Send it to the customer
+send it to the customer
 
 Pipeline Visualization
 
-The dashboard displays the AI processing pipeline, showing:
-
-Agent 1 → Agent 2 → Agent 3 → Agent 4 → Agent 5 → Agent 6
+The dashboard also displays the AI processing pipeline.
 
 For each step the user can see:
 
@@ -216,43 +218,39 @@ Output results
 
 Processing status
 
-This provides full transparency of the AI workflow.
+Example:
 
-Tech Stack
+Agent 3
+Input: Customer email text
 
-Backend:
+Output:
+Intent → Mechanical issue
+VIN → extracted
+Vehicle model → detected
+⚙️ Tech Stack
+Backend
 
 Python
-
 FastAPI
 
-Pydantic
-
-AI & Agent Orchestration:
+AI & Agents
 
 LangGraph
-
 LangChain
-
 OpenRouter (LLM API)
 
-Frontend:
+Frontend
 
 React
-
 TailwindCSS
 
-Infrastructure:
+Infrastructure
 
 Docker
-
 Docker Compose
 
-Project Structure
-
-Example structure:
-
-sav-ai-support-system
+📁 Project Structure
+SAV-support-system
 │
 ├── backend
 │   ├── agents
@@ -270,39 +268,39 @@ sav-ai-support-system
 ├── requirements.txt
 │
 └── README.md
-Installation
+🚀 Installation
 
-Clone the repository:
+Clone the repository
 
-git clone https://github.com/your-repo/sav-ai-support-system.git
+git clone https://github.com/your-repository/sav-ai-support-system.git
 
-Navigate to the project:
+Move into the project
 
 cd sav-ai-support-system
 
-Install dependencies:
+Install dependencies
 
 pip install -r requirements.txt
 
-Run the backend server:
+Run the backend server
 
 python main.py
-Future Improvements
+🔮 Future Improvements
 
-Possible future enhancements:
+Possible enhancements:
 
-Integration with CRM systems
+CRM integration
 
-Integration with ServiceNow ticketing system
+ServiceNow ticket creation
 
-Advanced semantic search
+Semantic search
 
-Sentiment analysis for priority detection
+Sentiment analysis
 
 SLA risk prediction
 
-Contributors
+👥 Contributors
 
 This project is developed by a team working on an AI-powered SAV automation system.
 
-Team members collaborate on different agents within the pipeline.
+Each team member is responsible for developing one or more agents in the pipeline.
