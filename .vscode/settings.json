@@ -1,0 +1,7 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/agent-5-oussama/venv/Scripts/python.exe",
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/agent-5-oussama"
+    ],
+    "python.envFile": "${workspaceFolder}/agent-5-oussama/.env"
+}
