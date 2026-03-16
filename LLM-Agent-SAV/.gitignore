@@ -1,0 +1,38 @@
+# Python & Backend
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+env/
+.env
+*.env
+!**/.env.example
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+*.log
+
+# Node & Frontend
+node_modules/
+dist/
+.cache/
+.vite/
+npm-debug.log*
+.env.local
+.env.*.local
+
+# Data
+data/vectorstore/
+*.chroma
+*.db
+minio-data/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+tmp/
+temp/
