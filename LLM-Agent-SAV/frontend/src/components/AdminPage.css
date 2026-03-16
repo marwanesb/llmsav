@@ -248,6 +248,7 @@
   line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -525,13 +526,6 @@
 
 .retry-btn:hover { background: #b91c1c; color: #ffffff; }
 
-/* AI result section */
-.ai-result-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .ai-result-label {
   display: flex;
   align-items: center;
@@ -543,4 +537,225 @@
   background: #f0fdfa;
   border: 1px solid #99f6e4;
   border-radius: 8px;
+}
+
+/* ─── CRUD Buttons ─────────────────────────────────────────────── */
+.crud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+/* Size variants */
+.crud-btn--sm   { font-size: 12px; padding: 6px 12px; height: 32px; }
+.crud-btn--xs   { font-size: 11px; padding: 3px 8px;  height: 24px; border-radius: 5px; }
+.crud-btn:not(.crud-btn--sm):not(.crud-btn--xs) { font-size: 13px; padding: 8px 16px; height: 36px; }
+
+/* Primary – solid blue */
+.crud-btn--primary {
+  background: #002F6C;
+  color: #ffffff;
+  border-color: #002F6C;
+}
+.crud-btn--primary:hover { background: #003d8f; border-color: #003d8f; }
+
+/* Outline – blue border, transparent fill */
+.crud-btn--outline {
+  background: transparent;
+  color: #002F6C;
+  border-color: #c7d4f0;
+}
+.crud-btn--outline:hover { background: #f0f4ff; border-color: #002F6C; }
+
+/* Ghost – no border, blue text */
+.crud-btn--ghost {
+  background: transparent;
+  color: #6b7280;
+  border-color: #e5e7eb;
+}
+.crud-btn--ghost:hover { background: #f3f4f6; color: #111827; }
+
+/* Danger – red solid */
+.crud-btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+.crud-btn--danger:hover { background: #b91c1c; border-color: #b91c1c; }
+
+/* Danger ghost – red border/text */
+.crud-btn--danger-ghost {
+  background: transparent;
+  color: #9ca3af;
+  border-color: transparent;
+}
+.crud-btn--danger-ghost:hover { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+
+/* ─── Inline CRUD on inbox items ────────────────────────────────── */
+.item-crud-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ─── Detail panel Edit/Delete row ─────────────────────────────── */
+.email-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.detail-crud-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* ─── Modal ──────────────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.modal-box {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  width: 100%;
+  max-width: 520px;
+  overflow: hidden;
+}
+
+.modal-box--sm {
+  max-width: 360px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+.modal-close:hover { color: #374151; }
+
+.modal-form {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.modal-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  letter-spacing: 0.2px;
+}
+
+.req { color: #dc2626; }
+
+.modal-input, .modal-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #111827;
+  background: #ffffff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.modal-input:focus, .modal-textarea:focus {
+  outline: none;
+  border-color: #002F6C;
+  box-shadow: 0 0 0 3px rgba(0, 47, 108, 0.08);
+}
+
+.modal-textarea { resize: vertical; min-height: 90px; }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Confirm dialog message */
+.confirm-msg {
+  font-size: 13px;
+  color: #374151;
+  margin: 0;
+  padding: 16px 22px;
+  line-height: 1.55;
+}
+
+/* Auto-extract badge on label */
+.auto-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background: #e0edff;
+  color: #002F6C;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* Subtle hint text next to label */
+.modal-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: #9ca3af;
+  margin-left: 4px;
 }

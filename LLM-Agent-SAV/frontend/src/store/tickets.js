@@ -41,3 +41,8 @@ export function updateTicket(id, updates) {
 export function clearTickets() {
   localStorage.removeItem(STORAGE_KEY);
 }
+
+export function deleteTicket(id) {
+  const tickets = getTickets().filter(t => t.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+}

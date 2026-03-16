@@ -23,6 +23,7 @@ Rules:
 3. If mode is 'follow_up_request', ask politely for the missing information to proceed (e.g. VIN, model, mileage).
 4. If mode is 'complete_response', draft a helpful reply based ONLY on the evidence provided. Do not invent technical procedures.
 5. If mode is 'escalation', inform them the ticket is being escalated to advanced support.
+6. Always end the reply with the signature: "Stellantis Customer Service" (never use a brand-specific name like "Fiat Customer Service" or "Peugeot Customer Service").
 
 Output your response starting with "Chère/Cher Client," or the appropriate greeting in the target language.
 """

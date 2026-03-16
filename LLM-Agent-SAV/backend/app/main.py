@@ -19,9 +19,9 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="Agent 5 Oussama - SAV RAG", 
+        title="LLM Agent - SAV", 
         version="1.0.0", 
-        description="Ticket indexing, matching, and response generation",
+        description="An AI-powered autonomous system that reads customer support emails, understands them, validates data, automates actions, and generates intelligent replies.",
         lifespan=lifespan
     )
     

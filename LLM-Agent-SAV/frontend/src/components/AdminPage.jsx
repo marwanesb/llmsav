@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import './AdminPage.css';
 import ResultPanel from './ResultPanel';
 import { UrgencyBadge } from './StatusBadge';
-import { getTickets, updateTicket, clearTickets } from '../store/tickets';
+import { getTickets, updateTicket, clearTickets, addTicket, deleteTicket } from '../store/tickets';
 import { processTicket } from '../api/client';
 
 function timeAgo(isoString) {
@@ -49,15 +49,236 @@ const SEED_TICKETS = [
   },
 ];
 
+// ─── Message parser: extract VIN, model, mileage from free text ──────────────
+const VEHICLE_BRANDS = [
+  'Abarth','Alfa Romeo','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
+  'Lancia','Maserati','Opel','Peugeot','Ram','Vauxhall','Dacia','Renault','BMW',
+  'Mercedes','Volkswagen','VW','Audi','Toyota','Honda','Ford','Hyundai','Kia',
+  'Nissan','Mazda','Volvo','Skoda','SEAT','Seat','Porsche','Lamborghini','Ferrari',
+];
+
+// Sorted longest-first so "Alfa Romeo" matches before "Alfa"
+const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
+
+function parseMessage(text) {
+  const result = { vin: '', model: '', mileage: '', customerName: '' };
+  if (!text) return result;
+
+  // ── Customer Name: "my name is X", "I'm X", "je m'appel(le) X", "je suis X", etc. ──
+  // Capture 1-2 words max (first name + optional last name) and stop at conjunctions
+  const nameMatch = text.match(
+    /(?:my name is|i(?:'|')m called|i(?:'|')m|i am|je m(?:'|')appel(?:le)?|je suis|mon nom(?:\s+est|\s*:)|nom(?::\s*|\s+est\s+)|c(?:'|')est|name[:\s]+)\s+([A-ZÀ-Ÿa-zà-ÿ][a-zà-ÿÀ-ÖØ-öø-ÿ]+(?:\s+[A-ZÀ-Ÿa-zà-ÿ][a-zà-ÿÀ-ÖØ-öø-ÿ]+)?)/i
+  );
+  if (nameMatch) {
+    // Reject if the captured name starts with a known non-name word
+    const stopStarts = ['un','une','le','la','de','du','des','et','au','avec','j','je','il','elle','mon','ma','car','the','a','an'];
+    const words = nameMatch[1].trim().split(/\s+/);
+    // Drop trailing words that are conjunctions / stop-words
+    const nameStops = new Set(['et','and','avec','j','je','qu','que','qui','mais','ou','car','ni','donc','or']);
+    while (words.length > 1 && nameStops.has(words[words.length - 1].toLowerCase())) {
+      words.pop();
+    }
+    const firstWord = words[0].toLowerCase().replace(/[^a-zà-ÿ]/g, '');
+    if (!stopStarts.includes(firstWord)) {
+      result.customerName = words
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+  }
+
+  // ── VIN: keyword-prefixed first, then bare 17-char alphanum ──
+  const vinKeyword = text.match(/(?:VIN|vin|Vin)[\s:=\-#]+([A-HJ-NPR-Z0-9]{8,17})/i);
+  if (vinKeyword) {
+    result.vin = vinKeyword[1].toUpperCase();
+  } else {
+    // also catch sequences like "= EZ123456789006732" (user used regular letters)
+    const vinLoose = text.match(/(?:VIN|vin)[\s:=\-#]*([A-Z0-9]{10,17})/i);
+    if (vinLoose) result.vin = vinLoose[1].toUpperCase();
+  }
+  // Fallback: any 17-char alphanumeric token (standalone word)
+  if (!result.vin) {
+    const bare = text.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+    if (bare) result.vin = bare[1].toUpperCase();
+  }
+
+  // ── Model: brand + optional model/trim (up to 3 words after brand) ──
+  for (const brand of SORTED_BRANDS) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b(${escaped}(?:\\s+[A-Za-z0-9]+){0,3})`, 'i');
+    const m = text.match(re);
+    if (m) {
+      let modelStr = m[1].trim();
+      const stopWords = ['has','have','is','was','the','my','a','an','and','that','which','with','shows','does','wont','avec','et','de','du','des','au','en','qui','que'];
+      const parts = modelStr.split(/\s+/);
+      const clean = [];
+      for (const p of parts) {
+        if (stopWords.includes(p.toLowerCase())) break;
+        clean.push(p);
+      }
+      result.model = clean.join(' ');
+      break;
+    }
+  }
+
+  // ── Mileage: number + km / miles / mi ──
+  const mil = text.match(/(\d[\d,\.]+)\s*(km|kilometer|kilometres|miles|mile|mi)\b/i);
+  if (mil) {
+    result.mileage = String(parseInt(mil[1].replace(/[,\.]/g, ''), 10));
+  }
+
+  return result;
+}
+
+// ─── Create / Edit Modal ──────────────────────────────────────────────────────
+function TicketModal({ initial, onSave, onClose }) {
+  const isEdit = !!initial;
+
+  // Track which fields were auto-extracted vs manually typed
+  const [autoFields, setAutoFields] = useState({ customerName: false, vin: false, model: false, mileage: false });
+
+  const [form, setForm] = useState({
+    customerName: initial?.customerName || '',
+    customer_message: initial?.customer_message || '',
+    vin: initial?.vin || '',
+    model: initial?.model || '',
+    mileage: initial?.mileage ? String(initial.mileage) : '',
+  });
+
+  // On mount: parse the message and auto-fill empty fields
+  useEffect(() => {
+    const msg = initial?.customer_message;
+    if (!msg) return;
+    const parsed = parseMessage(msg);
+    const af = { customerName: false, vin: false, model: false, mileage: false };
+    setForm(f => {
+      const next = { ...f };
+      const isAnon = !f.customerName || f.customerName === 'Anonymous Customer';
+      if (isAnon && parsed.customerName)   { next.customerName = parsed.customerName; af.customerName = true; }
+      if (!f.vin && parsed.vin)            { next.vin = parsed.vin;                   af.vin = true; }
+      if (!f.model && parsed.model)        { next.model = parsed.model;               af.model = true; }
+      if (!f.mileage && parsed.mileage)    { next.mileage = parsed.mileage;           af.mileage = true; }
+      return next;
+    });
+    setAutoFields(af);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleMessageChange(e) {
+    const msg = e.target.value;
+    const parsed = parseMessage(msg);
+    setForm(f => {
+      const next = { ...f, customer_message: msg };
+      const af = { ...autoFields };
+      // Auto-fill if field is empty/anon or was previously auto-filled
+      const isAnon = !f.customerName || f.customerName === 'Anonymous Customer';
+      if (parsed.customerName && (isAnon || autoFields.customerName))   { next.customerName = parsed.customerName; af.customerName = true; }
+      else if (!parsed.customerName && autoFields.customerName)         { next.customerName = '';                  af.customerName = false; }
+      if (parsed.vin && (!f.vin || autoFields.vin))                     { next.vin = parsed.vin;                   af.vin = true; }
+      else if (!parsed.vin && autoFields.vin)                           { next.vin = '';                            af.vin = false; }
+      if (parsed.model && (!f.model || autoFields.model))               { next.model = parsed.model;               af.model = true; }
+      else if (!parsed.model && autoFields.model)                       { next.model = '';                          af.model = false; }
+      if (parsed.mileage && (!f.mileage || autoFields.mileage))         { next.mileage = parsed.mileage;           af.mileage = true; }
+      else if (!parsed.mileage && autoFields.mileage)                   { next.mileage = '';                        af.mileage = false; }
+      setAutoFields(af);
+      return next;
+    });
+  }
+
+  function setManual(field, value) {
+    setAutoFields(af => ({ ...af, [field]: false }));
+    setForm(f => ({ ...f, [field]: value }));
+  }
+
+  function handleSave(e) {
+    e.preventDefault();
+    if (!form.customer_message.trim() || form.customer_message.trim().length < 10) return;
+    onSave({
+      ...form,
+      mileage: form.mileage ? parseInt(form.mileage, 10) : undefined,
+    });
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">{isEdit ? 'Edit Ticket' : 'New Ticket'}</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <form onSubmit={handleSave} className="modal-form">
+          <div className="modal-row">
+            <label className="modal-label">
+              Customer Name {autoFields.customerName && <span className="auto-chip">auto</span>}
+            </label>
+            <input className="modal-input" value={form.customerName} onChange={e => setManual('customerName', e.target.value)} placeholder="e.g. Jean Dupont" />
+          </div>
+          <div className="modal-row">
+            <label className="modal-label">
+              Message <span className="req">*</span>
+              <span className="modal-hint">— VIN, model &amp; mileage auto-detected</span>
+            </label>
+            <textarea className="modal-textarea" value={form.customer_message} onChange={handleMessageChange} rows={4} placeholder="Minimum 10 characters…" required minLength={10} />
+          </div>
+          <div className="modal-grid">
+            <div className="modal-row">
+              <label className="modal-label">
+                VIN {autoFields.vin && <span className="auto-chip">auto</span>}
+              </label>
+              <input className="modal-input" value={form.vin} onChange={e => setManual('vin', e.target.value)} placeholder="17-char VIN" maxLength={20} />
+            </div>
+            <div className="modal-row">
+              <label className="modal-label">
+                Model {autoFields.model && <span className="auto-chip">auto</span>}
+              </label>
+              <input className="modal-input" value={form.model} onChange={e => setManual('model', e.target.value)} placeholder="e.g. Peugeot 208" />
+            </div>
+          </div>
+          <div className="modal-row">
+            <label className="modal-label">
+              Mileage (km) {autoFields.mileage && <span className="auto-chip">auto</span>}
+            </label>
+            <input className="modal-input" type="number" value={form.mileage} onChange={e => setManual('mileage', e.target.value)} placeholder="e.g. 35000" min={0} />
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="crud-btn crud-btn--ghost" onClick={onClose}>Cancel</button>
+            <button type="submit" className="crud-btn crud-btn--primary">{isEdit ? 'Save Changes' : 'Create Ticket'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ─── Confirm delete dialog ────────────────────────────────────────────────────
+function ConfirmModal({ message, onConfirm, onClose }) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box modal-box--sm" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">Confirm</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <p className="confirm-msg">{message}</p>
+        <div className="modal-actions">
+          <button className="crud-btn crud-btn--ghost" onClick={onClose}>Cancel</button>
+          <button className="crud-btn crud-btn--danger" onClick={onConfirm}>Delete</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main AdminPage ───────────────────────────────────────────────────────────
 export default function AdminPage() {
   const [tickets, setTickets] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [generatingId, setGeneratingId] = useState(null);
-  const [filter, setFilter] = useState('all'); // 'all' | 'pending' | 'processed'
+  const [filter, setFilter] = useState('all');
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTicket, setEditTicket] = useState(null);   // ticket to edit
+  const [deleteId, setDeleteId] = useState(null);       // ticket id to confirm-delete
 
   const loadTickets = useCallback(() => {
     let stored = getTickets();
-    // Merge seed tickets if store is empty or seed tickets not present
     const storedIds = new Set(stored.map(t => t.id));
     const seeds = SEED_TICKETS.filter(s => !storedIds.has(s.id));
     if (seeds.length > 0) {
@@ -71,7 +292,6 @@ export default function AdminPage() {
 
   useEffect(() => {
     loadTickets();
-    // Poll for new user submissions
     const interval = setInterval(loadTickets, 3000);
     return () => clearInterval(interval);
   }, [loadTickets]);
@@ -84,6 +304,37 @@ export default function AdminPage() {
     return true;
   });
 
+  // ── Create ──
+  function handleCreate(data) {
+    const ticket = addTicket(data);
+    setTickets(getTickets());
+    setSelectedId(ticket.id);
+    setShowCreate(false);
+  }
+
+  // ── Update ──
+  function handleEdit(data) {
+    updateTicket(editTicket.id, { ...data, status: editTicket.status === 'processed' ? 'pending' : editTicket.status, aiResult: editTicket.status === 'processed' ? null : editTicket.aiResult });
+    setTickets(getTickets());
+    setEditTicket(null);
+  }
+
+  // ── Delete (single) ──
+  function handleDelete() {
+    deleteTicket(deleteId);
+    setTickets(getTickets());
+    if (selectedId === deleteId) setSelectedId(null);
+    setDeleteId(null);
+  }
+
+  // ── Delete All ──
+  function handleClearAll() {
+    clearTickets();
+    setTickets([]);
+    setSelectedId(null);
+  }
+
+  // ── Generate AI ──
   async function handleGenerateResponse(ticket) {
     setGeneratingId(ticket.id);
     try {
@@ -94,8 +345,7 @@ export default function AdminPage() {
       if (ticket.language_override) payload.language_override = ticket.language_override;
 
       const result = await processTicket(payload);
-
-      const updated = updateTicket(ticket.id, { status: 'processed', aiResult: result });
+      updateTicket(ticket.id, { status: 'processed', aiResult: result });
       setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'processed', aiResult: result } : t));
     } catch (err) {
       const errorMsg = err?.response?.data?.detail || err?.message || 'API error';
@@ -106,18 +356,21 @@ export default function AdminPage() {
     }
   }
 
-  function handleClearAll() {
-    if (window.confirm('Clear all tickets? This cannot be undone.')) {
-      clearTickets();
-      setTickets([]);
-      setSelectedId(null);
-    }
-  }
-
   const pendingCount = tickets.filter(t => t.status === 'pending').length;
 
   return (
     <div className="admin-page">
+      {/* Modals */}
+      {showCreate && <TicketModal onSave={handleCreate} onClose={() => setShowCreate(false)} />}
+      {editTicket && <TicketModal initial={editTicket} onSave={handleEdit} onClose={() => setEditTicket(null)} />}
+      {deleteId && (
+        <ConfirmModal
+          message="Delete this ticket? This cannot be undone."
+          onConfirm={handleDelete}
+          onClose={() => setDeleteId(null)}
+        />
+      )}
+
       {/* Admin header strip */}
       <div className="admin-strip">
         <div className="admin-strip-inner">
@@ -131,10 +384,13 @@ export default function AdminPage() {
             <h2 className="admin-strip-title">Email Inbox &amp; Response Generation</h2>
           </div>
           <div className="admin-strip-right">
-            {pendingCount > 0 && (
-              <span className="pending-count-badge">{pendingCount} pending</span>
-            )}
-            <button className="clear-btn" onClick={handleClearAll}>
+            {/* CRUD action bar */}
+            <button id="create-ticket-btn" className="crud-btn crud-btn--primary crud-btn--sm" onClick={() => setShowCreate(true)}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              New
+            </button>
+            {pendingCount > 0 && <span className="pending-count-badge">{pendingCount} pending</span>}
+            <button className="clear-btn" onClick={() => { if (window.confirm('Clear all tickets? This cannot be undone.')) handleClearAll(); }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/>
               </svg>
@@ -202,17 +458,35 @@ export default function AdminPage() {
                   <span className={`status-tag status-tag--${ticket.status}`}>
                     {ticket.status === 'pending' ? '● Pending' : ticket.status === 'processed' ? '✓ Processed' : '⚠ Error'}
                   </span>
-                  {ticket.status === 'pending' && generatingId !== ticket.id && (
+                  {/* CRUD row */}
+                  <div className="item-crud-row">
+                    {ticket.status === 'pending' && generatingId !== ticket.id && (
+                      <button
+                        className="crud-btn crud-btn--xs crud-btn--primary"
+                        title="Generate AI response"
+                        onClick={e => { e.stopPropagation(); setSelectedId(ticket.id); handleGenerateResponse(ticket); }}
+                      >
+                        Generate →
+                      </button>
+                    )}
+                    {generatingId === ticket.id && (
+                      <span className="generating-spin"><span className="mini-spinner"/></span>
+                    )}
                     <button
-                      className="quick-generate-btn"
-                      onClick={e => { e.stopPropagation(); setSelectedId(ticket.id); handleGenerateResponse(ticket); }}
+                      className="crud-btn crud-btn--xs crud-btn--outline"
+                      title="Edit ticket"
+                      onClick={e => { e.stopPropagation(); setEditTicket(ticket); }}
                     >
-                      Generate →
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                  )}
-                  {generatingId === ticket.id && (
-                    <span className="generating-spin"><span className="mini-spinner"/></span>
-                  )}
+                    <button
+                      className="crud-btn crud-btn--xs crud-btn--danger-ghost"
+                      title="Delete ticket"
+                      onClick={e => { e.stopPropagation(); setDeleteId(ticket.id); }}
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/></svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -232,7 +506,7 @@ export default function AdminPage() {
             </div>
           ) : (
             <div className="detail-panel">
-              {/* Email header */}
+              {/* Email header with inline Edit / Delete */}
               <div className="email-header">
                 <div className="email-from">
                   <div className="email-avatar">
@@ -243,10 +517,22 @@ export default function AdminPage() {
                     <div className="email-from-time">Submitted {timeAgo(selectedTicket.submittedAt)}</div>
                   </div>
                 </div>
-                <div className="email-meta-tags">
-                  {selectedTicket.model && <span className="meta-tag">{selectedTicket.model}</span>}
-                  {selectedTicket.vin && <span className="meta-tag meta-tag--mono">{selectedTicket.vin}</span>}
-                  {selectedTicket.mileage && <span className="meta-tag">{selectedTicket.mileage.toLocaleString()} km</span>}
+                <div className="email-header-right">
+                  <div className="email-meta-tags">
+                    {selectedTicket.model && <span className="meta-tag">{selectedTicket.model}</span>}
+                    {selectedTicket.vin && <span className="meta-tag meta-tag--mono">{selectedTicket.vin}</span>}
+                    {selectedTicket.mileage && <span className="meta-tag">{selectedTicket.mileage.toLocaleString()} km</span>}
+                  </div>
+                  <div className="detail-crud-row">
+                    <button id="edit-ticket-btn" className="crud-btn crud-btn--outline crud-btn--sm" onClick={() => setEditTicket(selectedTicket)}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      Edit
+                    </button>
+                    <button id="delete-ticket-btn" className="crud-btn crud-btn--danger crud-btn--sm" onClick={() => setDeleteId(selectedTicket.id)}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/></svg>
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -267,10 +553,7 @@ export default function AdminPage() {
                     disabled={generatingId === selectedTicket.id}
                   >
                     {generatingId === selectedTicket.id ? (
-                      <>
-                        <span className="spinner" />
-                        Generating AI response…
-                      </>
+                      <><span className="spinner" />Generating AI response…</>
                     ) : (
                       <>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

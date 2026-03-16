@@ -1,4 +1,5 @@
 import tempfile
+import os
 import logging
 from typing import Any
 from fastapi import APIRouter, HTTPException, UploadFile, File
@@ -41,6 +42,7 @@ def health_check() -> Any:
 async def ingest_document(file: UploadFile = File(...)):
     """Ingest a file into the knowledge base vector store"""
     pipe = get_ingestion_pipeline()
+    tmp_path = None
     try:
         # Save temp file
         with tempfile.NamedTemporaryFile(delete=False, suffix=f".{file.filename.split('.')[-1]}") as tmp:
@@ -56,6 +58,9 @@ async def ingest_document(file: UploadFile = File(...)):
     except Exception as e:
         logger.error(f"Ingestion error: {e}")
         return IngestDocumentResponse(success=False, chunks_indexed=0, source_id=file.filename, errors=str(e))
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
 
 @router.post("/search")
 def search(query: str, top_k: int = 5):
@@ -134,9 +139,9 @@ def process_ticket(request: ProcessRequest):
         interaction_id = str(uuid.uuid4())
         trace_data = {
             "interaction_id": interaction_id,
-            "request": request.dict(),
-            "context": context.dict(),
-            "match_result": match_result.dict(),
+            "request": request.model_dump(),
+            "context": context.model_dump(),
+            "match_result": match_result.model_dump(),
             "response_draft": reply,
             "mode": mode
         }
