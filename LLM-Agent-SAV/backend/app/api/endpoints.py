@@ -9,6 +9,7 @@ from app.schemas.domain import (
     IngestDocumentResponse, MatchResult
 )
 from app.services.rag.agent5_retrieval import get_agent5_retrieval
+from app.agents.agent5_matching import get_agent5_matching
 from app.services.business_rules.safeguards import Safeguards
 from app.services.response.generator import get_response_generator
 from app.services.ingestion.pipeline import get_ingestion_pipeline
@@ -151,3 +152,64 @@ def process_ticket(request: ProcessRequest):
     except Exception as e:
         logger.error(f"Process error: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/match", response_model=MatchResult)
+def match_ticket(request: ProcessRequest):
+    """
+    Dedicated Agent-5 similarity matching endpoint.
+
+    Run semantic search against the knowledge base and return a MatchResult
+    with confidence scores and top retrieved chunks — without generating a
+    full AI reply.  Useful for testing / debugging the matching pipeline.
+    """
+    try:
+        llm = get_llm_provider()
+        extraction_prompt = f"""Extract context from this SAV ticket. Output pure JSON format (NO backticks).
+        Message: '{request.customer_message}'
+        JSON SCHEMA:
+        {{
+            "issue_summary": "Short 1 sentence summary",
+            "urgency": "low/medium/high",
+            "key_entities": {{
+                "vin": "vin if present",
+                "model": "vehicle model",
+                "mileage": "mileage as number if found",
+                "year": "manufacturing year if found"
+            }}
+        }}"""
+
+        context_str = llm.generate_draft(extraction_prompt)
+        extracted_json: dict = {}
+        try:
+            context_str = context_str.replace('```json', '').replace('```', '').strip()
+            extracted_json = json.loads(context_str)
+        except json.JSONDecodeError:
+            extracted_json = {"issue_summary": request.customer_message[:50], "urgency": "medium", "key_entities": {}}
+
+        key_ents = extracted_json.get("key_entities")
+        if not isinstance(key_ents, dict):
+            key_ents = {}
+        if request.vin:
+            key_ents["vin"] = request.vin
+        if request.model:
+            key_ents["model"] = request.model
+        extracted_json["key_entities"] = key_ents
+
+        detected_lang = request.language_override or detect_language(request.customer_message)
+        context = ExtractedCaseContext(
+            detected_language=detected_lang,
+            issue_summary=extracted_json.get("issue_summary", ""),
+            urgency=extracted_json.get("urgency", "medium"),
+            key_entities=extracted_json.get("key_entities", {}),
+        )
+
+        # Run Agent5 matching only
+        agent5 = get_agent5_matching()
+        match_result = agent5.match(context, request.customer_message)
+
+        return match_result
+    except Exception as e:
+        logger.error(f"Match error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+

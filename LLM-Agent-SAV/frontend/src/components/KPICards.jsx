@@ -4,8 +4,26 @@ import './KPICards.css';
 export default function KPICards({ result }) {
   const { detected_language, normalized_context, match_result, status_path_taken } = result;
   const confidence = Math.round((match_result?.confidence_score || 0) * 100);
+  const matchStatus = match_result?.match_status || 'no_match';
 
-  const LANG_NAMES = { fr: 'French 🇫🇷', en: 'English 🇬🇧', es: 'Spanish 🇪🇸', de: 'German 🇩🇪', it: 'Italian 🇮🇹', ar: 'Arabic 🇲🇦' };
+  const LANG_NAMES = {
+    fr: 'French 🇫🇷', en: 'English 🇬🇧', es: 'Spanish 🇪🇸',
+    de: 'German 🇩🇪', it: 'Italian 🇮🇹', ar: 'Arabic 🇲🇦',
+  };
+
+  // Bar colour from score — three tier gradient
+  function barColor(score) {
+    if (score >= 72) return '#10b981'; // strong
+    if (score >= 45) return '#f59e0b'; // weak
+    return '#ef4444';                   // none
+  }
+
+  function tierLabel(score, status) {
+    if (status === 'strong_match') return 'Strong Match';
+    if (status === 'weak_match')   return 'Weak Match';
+    if (score === 0)               return 'No KB data';
+    return 'No Match';
+  }
 
   const cards = [
     {
@@ -19,7 +37,7 @@ export default function KPICards({ result }) {
       id: 'kpi-confidence',
       label: 'Confidence Score',
       value: `${confidence}%`,
-      sub: match_result?.match_status?.replace(/_/g, ' ') || '—',
+      sub: tierLabel(confidence, matchStatus),
       isConfidence: true,
       score: confidence,
     },
@@ -48,22 +66,31 @@ export default function KPICards({ result }) {
           {card.isConfidence ? (
             <>
               <p className="kpi-value">{card.value}</p>
-              <div className="confidence-bar">
+              {/* Segmented bar */}
+              <div className="confidence-bar" title={`${card.score}% — ${card.sub}`}>
                 <div
                   className="confidence-bar-fill"
                   style={{
                     width: `${card.score}%`,
-                    background: card.score >= 70 ? '#10b981' : card.score >= 45 ? '#f59e0b' : '#ef4444'
+                    background: barColor(card.score),
                   }}
                 />
+                {/* Threshold tick marks */}
+                <span className="conf-tick" style={{ left: '45%' }} title="Weak threshold" />
+                <span className="conf-tick conf-tick--strong" style={{ left: '72%' }} title="Strong threshold" />
               </div>
+              <p className="kpi-sub" style={{ color: barColor(card.score), fontWeight: 600 }}>
+                {card.sub}
+              </p>
             </>
           ) : (
-            <p className={`kpi-value ${card.urgency === 'high' ? 'kpi-value--red' : card.urgency === 'low' ? 'kpi-value--green' : ''}`}>
-              {card.value}
-            </p>
+            <>
+              <p className={`kpi-value ${card.urgency === 'high' ? 'kpi-value--red' : card.urgency === 'low' ? 'kpi-value--green' : ''}`}>
+                {card.value}
+              </p>
+              <p className="kpi-sub">{card.sub}</p>
+            </>
           )}
-          <p className="kpi-sub">{card.sub}</p>
         </div>
       ))}
     </div>
