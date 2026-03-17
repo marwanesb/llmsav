@@ -52,8 +52,11 @@ Analyse le texte suivant et retourne UNIQUEMENT ce JSON, sans markdown, sans bac
 {{
   "intent":      "<Réclamation garantie | Défaut moteur | Suivi SAV | Demande information | Autre>",
   "vin":         "<VIN 17 caractères ou null>",
+  "VIR":         "<Vehicle Inspection Report Format constructeur ou null>",
+  "license_plate": "<Plaque d'immatriculation ou null>",
   "modele":      "<Marque + modèle ou null>",
   "kilometrage": "<kilométrage avec unité ex: 35 000 km, ou null>",
+  "annee":       "<Année du véhicule ou null>",
   "type_panne":  "<description courte de la panne ou null>",
   "urgence":     "<Haute | Moyenne | Faible>"
 }}
@@ -77,7 +80,7 @@ def merge_inputs(cleaned_text: str, ocr_data: dict) -> str:
     if not ocr_data:
         return base
     renamed = {
-        ("vin" if k == "license_plate" else k): v
+        k: v
         for k, v in ocr_data.items()
         if k != "image_description"
     }
@@ -121,8 +124,11 @@ def process_context(cleaned_text: str, ocr_data: dict = None) -> dict:
     return {
         "intent":      result.get("intent"),
         "vin":         result.get("vin"),
+        "VIR":         result.get("VIR"),
+        "license_plate": result.get("license_plate"),
         "modele":      result.get("modele"),
         "kilometrage": result.get("kilometrage"),
+        "annee":       result.get("annee"),
         "type_panne":  result.get("type_panne"),
         "urgence":     result.get("urgence", "Faible"),
     }
@@ -159,6 +165,11 @@ if __name__ == "__main__":
     if not result:
         print("[ERREUR] Aucun résultat généré.")
         exit(1)
+
+    # Override with agent2 data if available
+    result["vin"] = agent2.get("vin", result.get("vin"))
+    result["license_plate"] = agent2.get("license_plate", result.get("license_plate"))
+    result["modele"] = agent2.get("make_model", result.get("modele"))
 
     print("\n=== RÉSULTAT AGENT 3 ===")
     print(json.dumps(result, indent=2, ensure_ascii=False))

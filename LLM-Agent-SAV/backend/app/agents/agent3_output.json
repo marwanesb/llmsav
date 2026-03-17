@@ -1,8 +1,11 @@
 {
   "intent": "Réclamation garantie",
-  "vin": "AB-125-CD",
-  "modele": "Peugeot 3008",
+  "vin": "VF15R0A0A58432109",
+  "VIR": null,
+  "license_plate": "AV-470-WE",
+  "modele": "RENAULT CLIO IV",
   "kilometrage": "35 000 km",
-  "type_panne": "voyant moteur allumé",
+  "annee": null,
+  "type_panne": "voyant allumé",
   "urgence": "Moyenne"
 }
