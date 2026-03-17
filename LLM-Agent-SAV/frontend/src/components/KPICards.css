@@ -1,0 +1,86 @@
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  transition: box-shadow 0.18s;
+}
+
+.kpi-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #9ca3af;
+  margin: 0 0 8px;
+}
+
+.kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+
+.kpi-value--red {
+  color: #b91c1c;
+}
+
+.kpi-value--green {
+  color: #166534;
+}
+
+.kpi-sub {
+  font-size: 11px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+/* Confidence bar */
+.confidence-bar {
+  position: relative;
+  height: 5px;
+  background: #f3f4f6;
+  border-radius: 99px;
+  overflow: visible;
+  margin: 6px 0 6px;
+}
+
+.confidence-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Threshold tick marks */
+.conf-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 11px;
+  background: #d1d5db;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+.conf-tick--strong {
+  background: #9ca3af;
+}
+
