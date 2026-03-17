@@ -1,7 +1,8 @@
 {
-  "document_type": "registration",
-  "vin": "VFSIV2009ASIV2009",
-  "license_plate": "AB-125-CD",
-  "make_model": "INCONNU",
-  "confidence_score": 0.95
+  "document_type": "invoice",
+  "vin": "VF15R0A0A58432109",
+  "license_plate": "AV-470-WE",
+  "make_model": "RENAULT CLIO IV",
+  "image_description": "L'image présente une facture émise par \"BUREAU CARTE GRISE\" datée du 14/11/2023, avec le numéro de facture FA202311-042. La facture est adressée à M. Jean-Pierre Dubois pour l'immatriculation d'un véhicule. Le véhicule concerné est une RENAULT CLIO IV, avec le numéro d'immatriculation AV-470-WE et le VIN VF15R0A0A58432109, dont la date de première mise en circulation est le 12/05/2016. La facture détaille les coûts associés aux services de carte grise, incluant la Taxe Régionale, la Taxe de Gestion SIV, la Redevance d'Acheminement, les Frais de Dossier, la Démarche Administrative et la Plaque d'Immatriculation Standard. Le montant total hors taxes est de 172,73 € et le montant total TTC à payer est de 189,25 €. Le mode de règlement est \"Carte Bancaire\" avec un paiement comptant à réception. La facture est posée sur une surface en bois clair, avec un stylo noir visible sur le côté droit.",
+  "confidence_score": 0.98
 }
