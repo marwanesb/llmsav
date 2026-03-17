@@ -5,6 +5,9 @@ pydantic-settings>=2.1.0
 python-dotenv>=1.0.0
 openai>=1.12.0
 httpx>=0.26.0
+<<<<<<< HEAD
+=======
 google-genai>=1.67.0
+>>>>>>> ce8cba442fbf8b1eb2bbea3a7ff324a7fabff049
 pytest>=7.4.4
 pytest-asyncio>=0.23.3
