@@ -3,8 +3,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     gemini_api_key: str
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_fallback_model: str = "gemini-2.5-flash-lite"
+    gemini_model: str = "gemini-flash-latest"
+    gemini_fallback_model: str = "gemini-flash-latest"
     gemini_embedding_model: str = "models/gemini-embedding-001"
     
     vector_db_path: str = "./data/vectorstore"

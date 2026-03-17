@@ -7,36 +7,49 @@ import json
 import os
 import re
 import pathlib
+import logging
 
 from dotenv import load_dotenv
-from openai import OpenAI
-
-# Charge les variables d'environnement depuis un fichier .env (facultatif)
-# (permet de lancer le script depuis un répertoire différent)
-dot_env_path = pathlib.Path(__file__).parent / ".env"
-load_dotenv(dot_env_path)
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIG
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Clé API (doit être set via variable d'env ou fichier .env)
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_API_BASE = os.getenv("OPENAI_API_BASE", "https://openrouter.ai/api/v1").strip()
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+# Logger configuration
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-if not OPENAI_API_KEY:
+# Charge les variables d'environnement depuis le fichier .env du backend
+# On remonte vers backend/.env
+BASE_DIR = pathlib.Path(__file__).parent
+ENV_PATH = BASE_DIR.parent.parent / ".env"
+load_dotenv(ENV_PATH)
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+
+if not GEMINI_API_KEY:
+    # Attempt to find it relative to the script if the first attempt failed
+    load_dotenv(pathlib.Path(__file__).resolve().parent.parent.parent / ".env")
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+
+if not GEMINI_API_KEY:
     raise SystemExit(
-        "[ERREUR] Clé API OpenAI/OpenRouter manquante. Définissez la variable d'environnement OPENAI_API_KEY."
+        "[ERREUR] Clé API Gemini manquante. Définissez GEMINI_API_KEY dans le fichier .env."
     )
 
-client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
+# client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_API_BASE)
+client = ChatGoogleGenerativeAI(
+    model=GEMINI_MODEL,
+    google_api_key=GEMINI_API_KEY,
+    temperature=0.0
+)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Chemins
 # ─────────────────────────────────────────────────────────────────────────────
 
-BASE_DIR   = pathlib.Path(__file__).parent
 AGENT1_OUT = BASE_DIR / "agent1_output.json"
 AGENT2_OUT = BASE_DIR / "agent2_output.json"
 AGENT3_OUT = BASE_DIR / "agent3_output.json"
@@ -93,26 +106,14 @@ def process_context(cleaned_text: str, ocr_data: dict = None) -> dict:
     prompt = PROMPT_TEMPLATE.format(merged_text=merged)
 
     try:
-        response = client.responses.create(
-            model=OPENAI_MODEL,
-            input=prompt,
-            temperature=0.0,
-        )
+        # Use LangChain invoke instead of OpenAI create
+        response = client.invoke(prompt)
+        raw = response.content
     except Exception as e:
-        print(f"[ERREUR OpenAI] {e}")
+        print(f"[ERREUR Gemini] {e}")
         return {}
 
-    # OpenAI >1.0: la réponse est dans response.output
-    raw = None
-    if hasattr(response, "output_text"):
-        raw = response.output_text
-    else:
-        # Tentative de parsing générique
-        try:
-            raw = response.output[0].content[0].text
-        except Exception:
-            raw = str(response)
-
+    # Cleaning response
     raw = re.sub(r"```json|```", "", raw).strip()
 
     try:
@@ -134,6 +135,52 @@ def process_context(cleaned_text: str, ocr_data: dict = None) -> dict:
     }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Main
+# ─────────────────────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+
+    print(f"[DEBUG] Modèle : {GEMINI_MODEL}")
+    print(f"[DEBUG] Clé    : {GEMINI_API_KEY[:8]}..." )
+    print()
+
+    # Vérification fichiers
+    for p in [AGENT1_OUT, AGENT2_OUT]:
+        if not p.exists():
+            print(f"[ERREUR] Introuvable : {p}")
+            # Creation of dummy files for testing if they don't exist
+            if p == AGENT1_OUT:
+                p.write_text(json.dumps({"cleaned_text": "Sample text for testing engine failure"}), encoding="utf-8")
+            else:
+                p.write_text(json.dumps({"vin": "1234567890ABCDEFG"}), encoding="utf-8")
+
+    # Chargement
+    print("[1/3] Chargement...")
+    agent1 = json.loads(AGENT1_OUT.read_text(encoding="utf-8"))
+    agent2 = json.loads(AGENT2_OUT.read_text(encoding="utf-8"))
+
+    print("\n=== INPUT FUSIONNÉ ===")
+    print(merge_inputs(agent1.get("cleaned_text", ""), agent2))
+
+    # Appel LLM
+    print("\n[2/3] Appel LLM...")
+    result = process_context(agent1.get("cleaned_text", ""), agent2)
+
+    if not result:
+        print("[ERREUR] Aucun résultat généré.")
+        exit(1)
+
+    print("\n=== RÉSULTAT AGENT 3 ===")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+    # Sauvegarde
+    print("\n[3/3] Sauvegarde...")
+    AGENT3_OUT.write_text(
+        json.dumps(result, indent=2, ensure_ascii=False),
+        encoding="utf-8"
+    )
+    print(f"[OK] {AGENT3_OUT}")
+�────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 

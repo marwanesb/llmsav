@@ -73,6 +73,7 @@ def search(query: str, top_k: int = 5):
 @router.post("/process", response_model=ProcessResponse)
 def process_ticket(request: ProcessRequest):
     """End-to-End Pipeline for Agent 5"""
+    print(f"DEBUG: Processing ticket for message: {request.customer_message[:20]}...")
     try:
         # 1. Basic pre-processing + Extract context (using Gemini LLM for smart extraction MVP)
         llm = get_llm_provider()
@@ -93,8 +94,7 @@ def process_ticket(request: ProcessRequest):
         context_str = llm.generate_draft(extraction_prompt)
         extracted_json: dict = {}
         try:
-            # Clean possible markdown formatting
-            context_str = context_str.replace('```json', '').replace('```', '').strip()
+            # Response already cleaned by generate_draft/clean_response
             extracted_json = json.loads(context_str)
         except json.JSONDecodeError:
             extracted_json = {"issue_summary": request.customer_message[:50], "urgency": "medium", "key_entities": {}}
@@ -182,7 +182,6 @@ def match_ticket(request: ProcessRequest):
         context_str = llm.generate_draft(extraction_prompt)
         extracted_json: dict = {}
         try:
-            context_str = context_str.replace('```json', '').replace('```', '').strip()
             extracted_json = json.loads(context_str)
         except json.JSONDecodeError:
             extracted_json = {"issue_summary": request.customer_message[:50], "urgency": "medium", "key_entities": {}}

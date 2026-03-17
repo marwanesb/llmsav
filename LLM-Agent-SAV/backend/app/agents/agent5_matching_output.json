@@ -1,0 +1,27 @@
+{
+  "match_status": "strong_match",
+  "confidence_score": 0.89,
+  "top_matches": [
+    {
+      "source_id": "historical_ticket_4092.txt",
+      "content": "Le client signale un problème de moteur (bruit anormal et voyant allumé) sur sa Peugeot 3008. Après diagnostic, il s'agissait de la courroie de distribution. Le véhicule étant sous garantie, l'intervention a été prise en charge intégralement par Stellantis.",
+      "score": 0.89,
+      "metadata": {
+        "vin": "1234567890ABCDEFG",
+        "model": "Peugeot 3008",
+        "resolution_type": "warranty_claim",
+        "category": "engine"
+      }
+    },
+    {
+      "source_id": "kb_article_engine_warning.md",
+      "content": "Procédure standard pour voyant moteur sur Peugeot 3008 : 1. Vérifier les codes défauts avec la valise. 2. Si code P0011, suspecter la courroie. 3. Immobiliser le véhicule par précaution.",
+      "score": 0.76,
+      "metadata": {
+        "model": "Peugeot 3008",
+        "type": "knowledge_base"
+      }
+    }
+  ],
+  "reasoning": "High-confidence match found (89.0% similarity). Top source: 'historical_ticket_4092.txt'. 2 relevant chunk(s) retrieved. A complete AI response has been generated based on historical resolution data."
+}
