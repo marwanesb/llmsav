@@ -1,0 +1,8 @@
+{
+  "intent": "Réclamation garantie",
+  "vin": "AB-125-CD",
+  "modele": "Peugeot 3008",
+  "kilometrage": "35 000 km",
+  "type_panne": "voyant moteur allumé",
+  "urgence": "Moyenne"
+}
