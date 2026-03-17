@@ -1,0 +1,599 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import './AdminPage.css';
+import ResultPanel from './ResultPanel';
+import { UrgencyBadge } from './StatusBadge';
+import { getTickets, updateTicket, clearTickets, addTicket, deleteTicket } from '../store/tickets';
+import { processTicket } from '../api/client';
+
+function timeAgo(isoString) {
+  const diff = Math.floor((Date.now() - new Date(isoString)) / 1000);
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+const SEED_TICKETS = [
+  {
+    id: 'seed-1',
+    customer_message: "Hello, my 2022 Peugeot 208 won't start since this morning. Battery seems fine as headlights work. No dashboard error codes. VIN: VF3CCHNZ1HE123456, mileage approx. 35,000 km. Please help.",
+    vin: 'VF3CCHNZ1HE123456',
+    model: 'Peugeot 208',
+    mileage: 35000,
+    customerName: 'Jean-Paul Moreau',
+    submittedAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+    status: 'pending',
+    aiResult: null,
+  },
+  {
+    id: 'seed-2',
+    customer_message: "My 2021 Jeep Grand Cherokee (VIN 1C4RJFLG3MC500001) shows transmission error code P0730. It has 52,000 miles and is still under warranty. The vehicle is not driveable. Please prioritise.",
+    vin: '1C4RJFLG3MC500001',
+    model: 'Jeep Grand Cherokee',
+    mileage: 52000,
+    customerName: 'Sarah Williams',
+    submittedAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
+    status: 'pending',
+    aiResult: null,
+  },
+  {
+    id: 'seed-3',
+    customer_message: "Good morning, I have a 2019 Fiat 500 (VIN ZFA3120000J123456, 28,000 km). The air conditioning stopped working last week — the fan runs but only warm air comes out. Issue started after a service.",
+    vin: 'ZFA3120000J123456',
+    model: 'Fiat 500',
+    mileage: 28000,
+    customerName: 'Marco Rossi',
+    submittedAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
+    status: 'pending',
+    aiResult: null,
+  },
+];
+
+// ─── Message parser: extract VIN, model, mileage from free text ──────────────
+const VEHICLE_BRANDS = [
+  'Abarth','Alfa Romeo','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
+  'Lancia','Maserati','Opel','Peugeot','Ram','Vauxhall','Dacia','Renault','BMW',
+  'Mercedes','Volkswagen','VW','Audi','Toyota','Honda','Ford','Hyundai','Kia',
+  'Nissan','Mazda','Volvo','Skoda','SEAT','Seat','Porsche','Lamborghini','Ferrari',
+];
+
+// Sorted longest-first so "Alfa Romeo" matches before "Alfa"
+const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
+
+function parseMessage(text) {
+  const result = { vin: '', model: '', mileage: '', customerName: '' };
+  if (!text) return result;
+
+  // ── Customer Name: "my name is X", "I'm X", "je m'appel(le) X", "je suis X", etc. ──
+  // Capture 1-2 words max (first name + optional last name) and stop at conjunctions
+  const nameMatch = text.match(
+    /(?:my name is|i(?:'|')m called|i(?:'|')m|i am|je m(?:'|')appel(?:le)?|je suis|mon nom(?:\s+est|\s*:)|nom(?::\s*|\s+est\s+)|c(?:'|')est|name[:\s]+)\s+([A-ZÀ-Ÿa-zà-ÿ][a-zà-ÿÀ-ÖØ-öø-ÿ]+(?:\s+[A-ZÀ-Ÿa-zà-ÿ][a-zà-ÿÀ-ÖØ-öø-ÿ]+)?)/i
+  );
+  if (nameMatch) {
+    // Reject if the captured name starts with a known non-name word
+    const stopStarts = ['un','une','le','la','de','du','des','et','au','avec','j','je','il','elle','mon','ma','car','the','a','an'];
+    const words = nameMatch[1].trim().split(/\s+/);
+    // Drop trailing words that are conjunctions / stop-words
+    const nameStops = new Set(['et','and','avec','j','je','qu','que','qui','mais','ou','car','ni','donc','or']);
+    while (words.length > 1 && nameStops.has(words[words.length - 1].toLowerCase())) {
+      words.pop();
+    }
+    const firstWord = words[0].toLowerCase().replace(/[^a-zà-ÿ]/g, '');
+    if (!stopStarts.includes(firstWord)) {
+      result.customerName = words
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+  }
+
+  // ── VIN: keyword-prefixed first, then bare 17-char alphanum ──
+  const vinKeyword = text.match(/(?:VIN|vin|Vin)[\s:=\-#]+([A-HJ-NPR-Z0-9]{8,17})/i);
+  if (vinKeyword) {
+    result.vin = vinKeyword[1].toUpperCase();
+  } else {
+    // also catch sequences like "= EZ123456789006732" (user used regular letters)
+    const vinLoose = text.match(/(?:VIN|vin)[\s:=\-#]*([A-Z0-9]{10,17})/i);
+    if (vinLoose) result.vin = vinLoose[1].toUpperCase();
+  }
+  // Fallback: any 17-char alphanumeric token (standalone word)
+  if (!result.vin) {
+    const bare = text.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+    if (bare) result.vin = bare[1].toUpperCase();
+  }
+
+  // ── Model: brand + optional model/trim (up to 3 words after brand) ──
+  for (const brand of SORTED_BRANDS) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b(${escaped}(?:\\s+[A-Za-z0-9]+){0,3})`, 'i');
+    const m = text.match(re);
+    if (m) {
+      let modelStr = m[1].trim();
+      const stopWords = ['has','have','is','was','the','my','a','an','and','that','which','with','shows','does','wont','avec','et','de','du','des','au','en','qui','que'];
+      const parts = modelStr.split(/\s+/);
+      const clean = [];
+      for (const p of parts) {
+        if (stopWords.includes(p.toLowerCase())) break;
+        clean.push(p);
+      }
+      result.model = clean.join(' ');
+      break;
+    }
+  }
+
+  // ── Mileage: number + km / miles / mi ──
+  const mil = text.match(/(\d[\d,\.]+)\s*(km|kilometer|kilometres|miles|mile|mi)\b/i);
+  if (mil) {
+    result.mileage = String(parseInt(mil[1].replace(/[,\.]/g, ''), 10));
+  }
+
+  return result;
+}
+
+// ─── Create / Edit Modal ──────────────────────────────────────────────────────
+function TicketModal({ initial, onSave, onClose }) {
+  const isEdit = !!initial;
+
+  // Track which fields were auto-extracted vs manually typed
+  const [autoFields, setAutoFields] = useState({ customerName: false, vin: false, model: false, mileage: false });
+
+  const [form, setForm] = useState({
+    customerName: initial?.customerName || '',
+    customer_message: initial?.customer_message || '',
+    vin: initial?.vin || '',
+    model: initial?.model || '',
+    mileage: initial?.mileage ? String(initial.mileage) : '',
+  });
+
+  // On mount: parse the message and auto-fill empty fields
+  useEffect(() => {
+    const msg = initial?.customer_message;
+    if (!msg) return;
+    const parsed = parseMessage(msg);
+    const af = { customerName: false, vin: false, model: false, mileage: false };
+    setForm(f => {
+      const next = { ...f };
+      const isAnon = !f.customerName || f.customerName === 'Anonymous Customer';
+      if (isAnon && parsed.customerName)   { next.customerName = parsed.customerName; af.customerName = true; }
+      if (!f.vin && parsed.vin)            { next.vin = parsed.vin;                   af.vin = true; }
+      if (!f.model && parsed.model)        { next.model = parsed.model;               af.model = true; }
+      if (!f.mileage && parsed.mileage)    { next.mileage = parsed.mileage;           af.mileage = true; }
+      return next;
+    });
+    setAutoFields(af);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleMessageChange(e) {
+    const msg = e.target.value;
+    const parsed = parseMessage(msg);
+    setForm(f => {
+      const next = { ...f, customer_message: msg };
+      const af = { ...autoFields };
+      // Auto-fill if field is empty/anon or was previously auto-filled
+      const isAnon = !f.customerName || f.customerName === 'Anonymous Customer';
+      if (parsed.customerName && (isAnon || autoFields.customerName))   { next.customerName = parsed.customerName; af.customerName = true; }
+      else if (!parsed.customerName && autoFields.customerName)         { next.customerName = '';                  af.customerName = false; }
+      if (parsed.vin && (!f.vin || autoFields.vin))                     { next.vin = parsed.vin;                   af.vin = true; }
+      else if (!parsed.vin && autoFields.vin)                           { next.vin = '';                            af.vin = false; }
+      if (parsed.model && (!f.model || autoFields.model))               { next.model = parsed.model;               af.model = true; }
+      else if (!parsed.model && autoFields.model)                       { next.model = '';                          af.model = false; }
+      if (parsed.mileage && (!f.mileage || autoFields.mileage))         { next.mileage = parsed.mileage;           af.mileage = true; }
+      else if (!parsed.mileage && autoFields.mileage)                   { next.mileage = '';                        af.mileage = false; }
+      setAutoFields(af);
+      return next;
+    });
+  }
+
+  function setManual(field, value) {
+    setAutoFields(af => ({ ...af, [field]: false }));
+    setForm(f => ({ ...f, [field]: value }));
+  }
+
+  function handleSave(e) {
+    e.preventDefault();
+    if (!form.customer_message.trim() || form.customer_message.trim().length < 10) return;
+    onSave({
+      ...form,
+      mileage: form.mileage ? parseInt(form.mileage, 10) : undefined,
+    });
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">{isEdit ? 'Edit Ticket' : 'New Ticket'}</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <form onSubmit={handleSave} className="modal-form">
+          <div className="modal-row">
+            <label className="modal-label">
+              Customer Name {autoFields.customerName && <span className="auto-chip">auto</span>}
+            </label>
+            <input className="modal-input" value={form.customerName} onChange={e => setManual('customerName', e.target.value)} placeholder="e.g. Jean Dupont" />
+          </div>
+          <div className="modal-row">
+            <label className="modal-label">
+              Message <span className="req">*</span>
+              <span className="modal-hint">— VIN, model &amp; mileage auto-detected</span>
+            </label>
+            <textarea className="modal-textarea" value={form.customer_message} onChange={handleMessageChange} rows={4} placeholder="Minimum 10 characters…" required minLength={10} />
+          </div>
+          <div className="modal-grid">
+            <div className="modal-row">
+              <label className="modal-label">
+                VIN {autoFields.vin && <span className="auto-chip">auto</span>}
+              </label>
+              <input className="modal-input" value={form.vin} onChange={e => setManual('vin', e.target.value)} placeholder="17-char VIN" maxLength={20} />
+            </div>
+            <div className="modal-row">
+              <label className="modal-label">
+                Model {autoFields.model && <span className="auto-chip">auto</span>}
+              </label>
+              <input className="modal-input" value={form.model} onChange={e => setManual('model', e.target.value)} placeholder="e.g. Peugeot 208" />
+            </div>
+          </div>
+          <div className="modal-row">
+            <label className="modal-label">
+              Mileage (km) {autoFields.mileage && <span className="auto-chip">auto</span>}
+            </label>
+            <input className="modal-input" type="number" value={form.mileage} onChange={e => setManual('mileage', e.target.value)} placeholder="e.g. 35000" min={0} />
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="crud-btn crud-btn--ghost" onClick={onClose}>Cancel</button>
+            <button type="submit" className="crud-btn crud-btn--primary">{isEdit ? 'Save Changes' : 'Create Ticket'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ─── Confirm delete dialog ────────────────────────────────────────────────────
+function ConfirmModal({ message, onConfirm, onClose }) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box modal-box--sm" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">Confirm</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <p className="confirm-msg">{message}</p>
+        <div className="modal-actions">
+          <button className="crud-btn crud-btn--ghost" onClick={onClose}>Cancel</button>
+          <button className="crud-btn crud-btn--danger" onClick={onConfirm}>Delete</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main AdminPage ───────────────────────────────────────────────────────────
+export default function AdminPage() {
+  const [tickets, setTickets] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [generatingId, setGeneratingId] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTicket, setEditTicket] = useState(null);   // ticket to edit
+  const [deleteId, setDeleteId] = useState(null);       // ticket id to confirm-delete
+
+  const loadTickets = useCallback(() => {
+    let stored = getTickets();
+    const storedIds = new Set(stored.map(t => t.id));
+    const seeds = SEED_TICKETS.filter(s => !storedIds.has(s.id));
+    if (seeds.length > 0) {
+      const merged = [...stored, ...seeds].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+      localStorage.setItem('stellantis_tickets', JSON.stringify(merged));
+      setTickets(merged);
+    } else {
+      setTickets(stored);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTickets();
+    const interval = setInterval(loadTickets, 3000);
+    return () => clearInterval(interval);
+  }, [loadTickets]);
+
+  const selectedTicket = tickets.find(t => t.id === selectedId);
+
+  const filteredTickets = tickets.filter(t => {
+    if (filter === 'pending') return t.status === 'pending';
+    if (filter === 'processed') return t.status === 'processed';
+    return true;
+  });
+
+  // ── Create ──
+  function handleCreate(data) {
+    const ticket = addTicket(data);
+    setTickets(getTickets());
+    setSelectedId(ticket.id);
+    setShowCreate(false);
+  }
+
+  // ── Update ──
+  function handleEdit(data) {
+    updateTicket(editTicket.id, { ...data, status: editTicket.status === 'processed' ? 'pending' : editTicket.status, aiResult: editTicket.status === 'processed' ? null : editTicket.aiResult });
+    setTickets(getTickets());
+    setEditTicket(null);
+  }
+
+  // ── Delete (single) ──
+  function handleDelete() {
+    deleteTicket(deleteId);
+    setTickets(getTickets());
+    if (selectedId === deleteId) setSelectedId(null);
+    setDeleteId(null);
+  }
+
+  // ── Delete All ──
+  function handleClearAll() {
+    clearTickets();
+    setTickets([]);
+    setSelectedId(null);
+  }
+
+  // ── Generate AI ──
+  async function handleGenerateResponse(ticket) {
+    setGeneratingId(ticket.id);
+    try {
+      const payload = { customer_message: ticket.customer_message };
+      if (ticket.vin) payload.vin = ticket.vin;
+      if (ticket.model) payload.model = ticket.model;
+      if (ticket.mileage) payload.mileage = ticket.mileage;
+      if (ticket.language_override) payload.language_override = ticket.language_override;
+
+      const result = await processTicket(payload);
+      updateTicket(ticket.id, { status: 'processed', aiResult: result });
+      setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'processed', aiResult: result } : t));
+    } catch (err) {
+      const errorMsg = err?.response?.data?.detail || err?.message || 'API error';
+      updateTicket(ticket.id, { status: 'error', errorMsg });
+      setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'error', errorMsg } : t));
+    } finally {
+      setGeneratingId(null);
+    }
+  }
+
+  const pendingCount = tickets.filter(t => t.status === 'pending').length;
+
+  return (
+    <div className="admin-page">
+      {/* Modals */}
+      {showCreate && <TicketModal onSave={handleCreate} onClose={() => setShowCreate(false)} />}
+      {editTicket && <TicketModal initial={editTicket} onSave={handleEdit} onClose={() => setEditTicket(null)} />}
+      {deleteId && (
+        <ConfirmModal
+          message="Delete this ticket? This cannot be undone."
+          onConfirm={handleDelete}
+          onClose={() => setDeleteId(null)}
+        />
+      )}
+
+      {/* Admin header strip */}
+      <div className="admin-strip">
+        <div className="admin-strip-inner">
+          <div className="admin-strip-left">
+            <div className="admin-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              Admin Panel
+            </div>
+            <h2 className="admin-strip-title">Email Inbox &amp; Response Generation</h2>
+          </div>
+          <div className="admin-strip-right">
+            {/* CRUD action bar */}
+            <button id="create-ticket-btn" className="crud-btn crud-btn--primary crud-btn--sm" onClick={() => setShowCreate(true)}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              New
+            </button>
+            {pendingCount > 0 && <span className="pending-count-badge">{pendingCount} pending</span>}
+            <button className="clear-btn" onClick={() => { if (window.confirm('Clear all tickets? This cannot be undone.')) handleClearAll(); }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/>
+              </svg>
+              Clear All
+            </button>
+            <button className="refresh-btn" onClick={loadTickets}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23,4 23,10 17,10"/><polyline points="1,20 1,14 7,14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+              Refresh
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-body">
+        {/* Left: inbox list */}
+        <div className="inbox-col">
+          {/* Filter tabs */}
+          <div className="inbox-filters">
+            {['all', 'pending', 'processed'].map(f => (
+              <button
+                key={f}
+                className={`filter-btn ${filter === f ? 'filter-btn--active' : ''}`}
+                onClick={() => setFilter(f)}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+                {f === 'pending' && pendingCount > 0 && (
+                  <span className="filter-count">{pendingCount}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Inbox items */}
+          <div className="inbox-list">
+            {filteredTickets.length === 0 ? (
+              <div className="inbox-empty">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+                <p>No {filter !== 'all' ? filter : ''} tickets</p>
+              </div>
+            ) : filteredTickets.map(ticket => (
+              <div
+                key={ticket.id}
+                id={`ticket-${ticket.id}`}
+                className={`inbox-item ${selectedId === ticket.id ? 'inbox-item--selected' : ''} ${ticket.status === 'processed' ? 'inbox-item--done' : ''}`}
+                onClick={() => setSelectedId(ticket.id)}
+              >
+                <div className="inbox-item-header">
+                  <span className="inbox-sender">
+                    <span className="sender-avatar">
+                      {(ticket.customerName || 'A').charAt(0).toUpperCase()}
+                    </span>
+                    {ticket.customerName || 'Anonymous Customer'}
+                  </span>
+                  <span className="inbox-time">{timeAgo(ticket.submittedAt)}</span>
+                </div>
+                <p className="inbox-model">{ticket.model || 'Unknown Vehicle'} {ticket.vin ? `· ${ticket.vin.slice(0, 8)}…` : ''}</p>
+                <p className="inbox-preview">{ticket.customer_message.slice(0, 100)}…</p>
+                <div className="inbox-item-footer">
+                  <span className={`status-tag status-tag--${ticket.status}`}>
+                    {ticket.status === 'pending' ? '● Pending' : ticket.status === 'processed' ? '✓ Processed' : '⚠ Error'}
+                  </span>
+                  {/* CRUD row */}
+                  <div className="item-crud-row">
+                    {ticket.status === 'pending' && generatingId !== ticket.id && (
+                      <button
+                        className="crud-btn crud-btn--xs crud-btn--primary"
+                        title="Generate AI response"
+                        onClick={e => { e.stopPropagation(); setSelectedId(ticket.id); handleGenerateResponse(ticket); }}
+                      >
+                        Generate →
+                      </button>
+                    )}
+                    {generatingId === ticket.id && (
+                      <span className="generating-spin"><span className="mini-spinner"/></span>
+                    )}
+                    <button
+                      className="crud-btn crud-btn--xs crud-btn--outline"
+                      title="Edit ticket"
+                      onClick={e => { e.stopPropagation(); setEditTicket(ticket); }}
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button
+                      className="crud-btn crud-btn--xs crud-btn--danger-ghost"
+                      title="Delete ticket"
+                      onClick={e => { e.stopPropagation(); setDeleteId(ticket.id); }}
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: detail panel */}
+        <div className="detail-col">
+          {!selectedTicket ? (
+            <div className="detail-empty">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+              <p className="detail-empty-title">Select an email</p>
+              <p className="detail-empty-sub">Click a ticket on the left to view the message and generate an AI response.</p>
+            </div>
+          ) : (
+            <div className="detail-panel">
+              {/* Email header with inline Edit / Delete */}
+              <div className="email-header">
+                <div className="email-from">
+                  <div className="email-avatar">
+                    {(selectedTicket.customerName || 'A').charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="email-from-name">{selectedTicket.customerName || 'Anonymous Customer'}</div>
+                    <div className="email-from-time">Submitted {timeAgo(selectedTicket.submittedAt)}</div>
+                  </div>
+                </div>
+                <div className="email-header-right">
+                  <div className="email-meta-tags">
+                    {selectedTicket.model && <span className="meta-tag">{selectedTicket.model}</span>}
+                    {selectedTicket.vin && <span className="meta-tag meta-tag--mono">{selectedTicket.vin}</span>}
+                    {selectedTicket.mileage && <span className="meta-tag">{selectedTicket.mileage.toLocaleString()} km</span>}
+                  </div>
+                  <div className="detail-crud-row">
+                    <button id="edit-ticket-btn" className="crud-btn crud-btn--outline crud-btn--sm" onClick={() => setEditTicket(selectedTicket)}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      Edit
+                    </button>
+                    <button id="delete-ticket-btn" className="crud-btn crud-btn--danger crud-btn--sm" onClick={() => setDeleteId(selectedTicket.id)}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/></svg>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Email body */}
+              <div className="email-body">
+                {selectedTicket.customer_message.split('\n').map((line, i) => (
+                  <p key={i}>{line || <br />}</p>
+                ))}
+              </div>
+
+              {/* Generate button or result */}
+              {selectedTicket.status === 'pending' && (
+                <div className="generate-action">
+                  <button
+                    id="generate-response-btn"
+                    className={`generate-btn ${generatingId === selectedTicket.id ? 'generate-btn--loading' : ''}`}
+                    onClick={() => handleGenerateResponse(selectedTicket)}
+                    disabled={generatingId === selectedTicket.id}
+                  >
+                    {generatingId === selectedTicket.id ? (
+                      <><span className="spinner" />Generating AI response…</>
+                    ) : (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="3"/>
+                          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                        </svg>
+                        Generate AI Response
+                      </>
+                    )}
+                  </button>
+                  <p className="generate-hint">The AI will analyse this message, search the knowledge base, and draft a personalised reply.</p>
+                </div>
+              )}
+
+              {selectedTicket.status === 'error' && (
+                <div className="error-bar">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  {selectedTicket.errorMsg || 'Generation failed. Is the backend running?'}
+                  <button className="retry-btn" onClick={() => handleGenerateResponse(selectedTicket)}>Retry</button>
+                </div>
+              )}
+
+              {selectedTicket.status === 'processed' && selectedTicket.aiResult && (
+                <div className="ai-result-section">
+                  <div className="ai-result-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2">
+                      <circle cx="12" cy="12" r="3"/>
+                      <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                    </svg>
+                    AI Response Generated
+                  </div>
+                  <ResultPanel result={selectedTicket.aiResult} error={null} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
