@@ -7,6 +7,14 @@ cd LLM-Agent-SAV\backend  ;
 
 .\venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ------------------------------------------------
+# 1. Stage all changes
+git add -A
+
+# 2. Commit with a message describing what you changed
+git commit -m "your message here"
+
+# 3. Push to GitHub
+git push
 
 
 # Agent 5 Oussama: Executive Pitch & Walkthrough
