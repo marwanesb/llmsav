@@ -20,6 +20,10 @@ from dotenv import load_dotenv
 # Charge les variables d'environnement
 load_dotenv()
 
+# Fix SSL certificate issues on Windows
+import certifi
+os.environ['SSL_CERT_FILE'] = certifi.where()
+
 # Configuration du logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -89,38 +93,53 @@ def get_gemini_client():
     return genai.Client(api_key=api_key)
 
 def extract_data_from_image(image_array: np.ndarray) -> VisionOutput:
-    """Appel à Gemini-2.5-Flash avec gestion des erreurs 503 et retries."""
+    """Appel à Gemini avec gestion des erreurs 503 et retries."""
     success, buffer = cv2.imencode('.jpg', image_array)
     if not success: raise ValueError("❌ Échec encodage image")
     image_bytes = buffer.tobytes()
     
     client = get_gemini_client()
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite")
+    candidate_models = [m for m in [model_name, fallback_model] if m]
     system_prompt = (
         "Tu es un expert en vision automobile. Extrais précisément le type de document, le VIN, "
         "la plaque et le modèle. Fournis aussi une description détaillée en français."
     )
     
     max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            response = client.models.generate_content(
-                model='gemini-2.5-flash',
-                contents=[
-                    types.Part.from_bytes(data=image_bytes, mime_type='image/jpeg'),
-                    system_prompt
-                ],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=VisionOutput,
-                ),
-            )
-            return VisionOutput.model_validate_json(response.text)
-        except Exception as e:
-            if "503" in str(e) and attempt < max_retries - 1:
-                logger.warning(f"⚠️ Service saturé (503). Retry {attempt+1}/{max_retries}...")
-                time.sleep(3)
-                continue
-            raise e
+    last_error = None
+
+    for current_model in candidate_models:
+        for attempt in range(max_retries):
+            try:
+                response = client.models.generate_content(
+                    model=current_model,
+                    contents=[
+                        types.Part.from_bytes(data=image_bytes, mime_type='image/jpeg'),
+                        system_prompt
+                    ],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=VisionOutput,
+                    ),
+                )
+                return VisionOutput.model_validate_json(response.text)
+            except Exception as e:
+                last_error = e
+                err = str(e)
+                if "503" in err and attempt < max_retries - 1:
+                    logger.warning(f"⚠️ Service saturé (503) sur {current_model}. Retry {attempt+1}/{max_retries}...")
+                    time.sleep(3)
+                    continue
+                if "404" in err and current_model != fallback_model:
+                    logger.warning(f"⚠️ Modèle {current_model} indisponible, tentative fallback {fallback_model}.")
+                    break
+                raise
+
+    if last_error:
+        raise last_error
+    raise RuntimeError("Aucun modèle Gemini disponible pour Agent 2")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MODULE 4: MAIN PROCESS
@@ -144,8 +163,8 @@ def run_agent2(image_path: str):
         return result
         
     except Exception as e:
-        logger.error(f"❌ Erreur Agent 2 : {e}")
-        return None
+        logger.error(f"❌ Erreur Agent 2 : {str(e)}", exc_info=True)
+        raise
 
 if __name__ == "__main__":
     import sys

@@ -47,6 +47,76 @@ const EXAMPLE_MESSAGES = [
   },
 ];
 
+
+const VEHICLE_BRANDS = [
+  'Abarth','Alfa Romeo','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
+  'Lancia','Maserati','Opel','Peugeot','Ram','Vauxhall'
+];
+const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
+
+function parseMessage(text) {
+  const result = { vin: '', model: '', mileage: '', category: '', language: '' };
+  if (!text) return result;
+
+  const fr = (text.match(/\b(bonjour|merci|problème|panne|voiture|moteur|batterie|garantie)\b/gi) || []).length;
+  const es = (text.match(/\b(hola|gracias|problema|avería|coche|motor|batería)\b/gi) || []).length;
+  const it = (text.match(/\b(ciao|grazie|guasto|macchina|motore|batteria)\b/gi) || []).length;
+  const de = (text.match(/\b(hallo|danke|problem|fehler|auto|motor|batterie)\b/gi) || []).length;
+  const en = (text.match(/\b(hello|hi|thanks|issue|car|engine|battery|started|help)\b/gi) || []).length;
+
+  const max = Math.max(fr, es, it, de, en);
+  if (max > 0) {
+    if (max === en) result.language = 'en';
+    else if (max === fr) result.language = 'fr';
+    else if (max === es) result.language = 'es';
+    else if (max === it) result.language = 'it';
+    else if (max === de) result.language = 'de';
+  }
+
+  const lower = text.toLowerCase();
+  if (/(warranty|garantie|covered|dealership)/.test(lower)) result.category = 'warranty';
+  else if (/(breakdown|start|battery|engine|transmission|not working|error|dashboard)/.test(lower)) result.category = 'breakdown';
+  else if (/(service|oil|maintenance|brakes|pad|filter)/.test(lower)) result.category = 'maintenance';
+  else if (/(recall|rappel|safety)/.test(lower)) result.category = 'recall';
+  else if (/(invoice|billing|facture|pay)/.test(lower)) result.category = 'billing';
+  else if (/(navigation|bluetooth|screen|software|app|infotainment)/.test(lower)) result.category = 'software';
+
+  const vinKeyword = text.match(/(?:VIN|vin|Vin)[\s:=\-#]+([A-HJ-NPR-Z0-9]{8,17})/i);
+  if (vinKeyword) result.vin = vinKeyword[1].toUpperCase();
+  else {
+    const vinLoose = text.match(/(?:VIN|vin)[\s:=\-]*([A-Z0-9]{10,17})/i);
+    if (vinLoose) result.vin = vinLoose[1].toUpperCase();
+    else {
+      const bare = text.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+      if (bare) result.vin = bare[1].toUpperCase();
+    }
+  }
+
+  for (const brand of SORTED_BRANDS) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b(${escaped}(?:\\s+[A-Za-z0-9]+){0,3})`, 'i');
+    const m = text.match(re);
+    if (m) {
+      let modelStr = m[1].trim();
+      const stopWords = ['has','have','is','was','the','my','a','an','and','that','which','wont','avec','et','qui'];
+      const parts = modelStr.split(/\s+/);
+      const clean = [];
+      for (const p of parts) {
+        if (stopWords.includes(p.toLowerCase())) break;
+        clean.push(p);
+      }
+      result.model = clean.join(' ');
+      break;
+    }
+  }
+
+  const mil = text.match(/(\d[\d,\.]+)\s*(km|kilometer|kilometres|miles|mile|mi)\b/i);
+  if (mil) result.mileage = String(parseInt(mil[1].replace(/[,\.]/g, ''), 10));
+
+  return result;
+}
+
+
 export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
   // mode: 'direct' (admin - submits to API) | 'user' (saves to local store)
   const [message, setMessage] = useState('');
@@ -58,18 +128,38 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [charCount, setCharCount] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [autoFields, setAutoFields] = useState({ vin: false, model: false, mileage: false, language: false, category: false });
 
   function handleMessageChange(e) {
-    setMessage(e.target.value);
-    setCharCount(e.target.value.length);
+    const msg = e.target.value;
+    setMessage(msg);
+    setCharCount(msg.length);
+    
+    const parsed = parseMessage(msg);
+    if (parsed.vin && (!vin || autoFields.vin)) { setVin(parsed.vin); setAutoFields(f=>({...f, vin: true})); }
+    if (parsed.model && (!model || autoFields.model)) { setModel(parsed.model); setAutoFields(f=>({...f, model: true})); }
+    if (parsed.mileage && (!mileage || autoFields.mileage)) { setMileage(parsed.mileage); setAutoFields(f=>({...f, mileage: true})); }
+    if (parsed.language && (!language || autoFields.language)) { setLanguage(parsed.language); setAutoFields(f=>({...f, language: true})); }
+    if (parsed.category && (!category || autoFields.category)) { setCategory(parsed.category); setAutoFields(f=>({...f, category: true})); }
   }
 
   function loadExample(ex) {
     setMessage(ex.text);
     setCharCount(ex.text.length);
-    setVin(ex.vin || '');
-    setModel(ex.model || '');
-    setMileage(ex.mileage || '');
+    const parsed = parseMessage(ex.text);
+    setVin(ex.vin || parsed.vin || '');
+    setModel(ex.model || parsed.model || '');
+    setMileage(ex.mileage || parsed.mileage || '');
+    setLanguage(parsed.language || '');
+    setCategory(parsed.category || '');
+    setAutoFields({ 
+      vin: !ex.vin && !!parsed.vin, 
+      model: !ex.model && !!parsed.model, 
+      mileage: !ex.mileage && !!parsed.mileage, 
+      language: !!parsed.language, 
+      category: !!parsed.category 
+    });
     setShowAdvanced(true);
     setSubmitted(false);
   }
@@ -84,6 +174,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
     if (mileage) payload.mileage = parseInt(mileage, 10);
     if (language) payload.language_override = language;
     if (category) payload.category = category;
+    if (imageFile) payload.image = imageFile.name;
 
     if (mode === 'user') {
       // Save to local store for admin to pick up
@@ -95,6 +186,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
       setMileage('');
       setLanguage('');
       setCategory('');
+      setImageFile(null);
       setCharCount(0);
       setShowAdvanced(false);
     } else {
@@ -183,6 +275,39 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
               {charCount} chars
             </span>
           </div>
+          
+          <div className="attachment-row" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', fontSize: '0.9rem' }}>
+            {imageFile ? (
+              <div style={{ display: 'flex', alignItems: 'center', color: '#002F6C', fontWeight: '500' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '6px' }}>
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+                <label htmlFor="ticket-image-upload" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>Change Image <span style={{ margin: '0 8px', color: '#64748b', fontWeight: 'normal' }}>{imageFile.name}</span></label>
+                <button type="button" onClick={() => setImageFile(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', padding: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', color: '#002F6C', fontWeight: '500' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '6px' }}>
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+                <label htmlFor="ticket-image-upload" style={{ cursor: 'pointer' }}>Attach Image</label>
+              </div>
+            )}
+            <input 
+              id="ticket-image-upload" 
+              type="file" 
+              accept="image/*" 
+              style={{ display: 'none' }} 
+              onChange={e => {
+                if (e.target.files && e.target.files[0]) {
+                  setImageFile(e.target.files[0]);
+                }
+                e.target.value = null;
+              }} 
+            />
+          </div>
           {charCount > 0 && charCount < 10 && (
             <p className="field-hint field-hint--error">Minimum 10 characters required</p>
           )}
@@ -212,7 +337,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="text"
                   placeholder="e.g. VF3CCHNZ1HE123456"
                   value={vin}
-                  onChange={e => setVin(e.target.value)}
+                  onChange={e => { setVin(e.target.value); setAutoFields(af=>({...af, vin: false})); }}
                   maxLength={17}
                 />
               </div>
@@ -224,7 +349,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="text"
                   placeholder="e.g. Peugeot 208"
                   value={model}
-                  onChange={e => setModel(e.target.value)}
+                  onChange={e => { setModel(e.target.value); setAutoFields(af=>({...af, model: false})); }}
                 />
               </div>
             </div>
@@ -237,7 +362,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="number"
                   placeholder="e.g. 35000"
                   value={mileage}
-                  onChange={e => setMileage(e.target.value)}
+                  onChange={e => { setMileage(e.target.value); setAutoFields(af=>({...af, mileage: false})); }}
                   min={0}
                 />
               </div>
@@ -247,7 +372,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   id="language-select"
                   className="field-input field-select"
                   value={language}
-                  onChange={e => setLanguage(e.target.value)}
+                  onChange={e => { setLanguage(e.target.value); setAutoFields(af=>({...af, language: false})); }}
                 >
                   {LANGUAGE_OPTIONS.map(l => (
                     <option key={l.value} value={l.value}>{l.label}</option>
@@ -255,18 +380,30 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                 </select>
               </div>
             </div>
-            <div className="field-group">
-              <label className="field-label" htmlFor="category-select">Category</label>
-              <select
-                id="category-select"
-                className="field-input field-select"
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-              >
-                {CATEGORY_OPTIONS.map(c => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
+            <div className="fields-row">
+              <div className="field-group field-group--half">
+                <label className="field-label" htmlFor="category-select">Category</label>
+                <select
+                  id="category-select"
+                  className="field-input field-select"
+                  value={category}
+                  onChange={e => { setCategory(e.target.value); setAutoFields(af=>({...af, category: false})); }}
+                >
+                  {CATEGORY_OPTIONS.map(c => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field-group field-group--half">
+                <label className="field-label">Image Detected</label>
+                <div className="field-input" style={{ display: 'flex', alignItems: 'center', backgroundColor: '#f8fafc', color: imageFile ? '#166534' : '#64748b', fontWeight: imageFile ? '500' : 'normal' }}>
+                  {imageFile ? (
+                    <><span style={{ marginRight: '6px' }}>🖼️</span> Yes, image present</>
+                  ) : (
+                    <><span style={{ marginRight: '6px', opacity: 0.5 }}>🖼️</span> No image</>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}

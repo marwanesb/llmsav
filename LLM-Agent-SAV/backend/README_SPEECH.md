@@ -1,3 +1,14 @@
+------------------------------------------------
+cd LLM-Agent-SAV\frontend ;
+
+npm run dev   
+------------------------------------------------
+cd LLM-Agent-SAV\backend  ;
+
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+------------------------------------------------
+
+
 # Agent 5 Oussama: Executive Pitch & Walkthrough
 
 *(Note: This document is written as a script/speech for presenting the Agent 5 project to management and stakeholders.)*

@@ -2,10 +2,9 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
-    gemini_api_key: str
-    gemini_model: str = "gemini-flash-latest"
-    gemini_fallback_model: str = "gemini-flash-latest"
-    gemini_embedding_model: str = "models/gemini-embedding-001"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:3b"
+    ollama_embedding_model: str = "nomic-embed-text"
     
     vector_db_path: str = "./data/vectorstore"
     

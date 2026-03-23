@@ -72,8 +72,14 @@
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
 
-/* ── Copy button ────────────────────────────────────────────────────────── */
-.copy-btn {
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Copy & Regenerate buttons ────────────────────────────────────────── */
+.copy-btn, .regenerate-btn {
   display: flex; align-items: center; gap: 5px;
   padding: 6px 14px;
   border: 1px solid #d1d5db; border-radius: 7px;
@@ -81,7 +87,17 @@
   font-size: 12px; font-weight: 500; font-family: inherit;
   cursor: pointer; transition: all 0.15s; flex-shrink: 0;
 }
-.copy-btn:hover { border-color: #002F6C; color: #002F6C; background: #f0f4ff; }
+.copy-btn:hover, .regenerate-btn:hover { border-color: #002F6C; color: #002F6C; background: #f0f4ff; }
+
+.regenerate-btn {
+  border-color: #0d948844;
+  color: #0d9488;
+}
+.regenerate-btn:hover {
+  border-color: #0d9488;
+  background: #f0fdfa;
+  color: #0d9488;
+}
 
 /* ── Response text ──────────────────────────────────────────────────────── */
 .response-text {

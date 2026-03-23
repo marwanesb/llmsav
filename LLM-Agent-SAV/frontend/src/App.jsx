@@ -37,7 +37,7 @@ export default function App() {
             </div>
             <div className="brand-text">
               <span className="brand-name">Stellantis</span>
-              <span className="brand-sub">SAV Agent <span className="brand-badge">5</span></span>
+              <span className="brand-sub">SAV Agen <span className="brand-badge">t</span></span>
             </div>
           </div>
 

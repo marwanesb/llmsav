@@ -4,6 +4,7 @@ from typing import Any, Dict
 from io import BytesIO
 from minio import Minio
 from minio.error import S3Error
+import urllib3
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -14,11 +15,16 @@ class MinioStorageClient:
         self.bucket_name = settings.minio_bucket_name
         
         try:
+            http_client = urllib3.PoolManager(
+                timeout=urllib3.Timeout(connect=2.0, read=2.0),
+                retries=urllib3.Retry(total=0)
+            )
             self.client = Minio(
                 settings.minio_endpoint,
                 access_key=settings.minio_access_key,
                 secret_key=settings.minio_secret_key,
-                secure=settings.minio_secure
+                secure=settings.minio_secure,
+                http_client=http_client
             )
             self._ensure_bucket_exists()
         except Exception as e:

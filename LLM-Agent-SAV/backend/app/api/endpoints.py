@@ -36,7 +36,7 @@ def health_check() -> Any:
     return {
         "status": "online",
         "service": "agent-5-oussama",
-        "gemini_configured": settings_ok
+        "ollama_configured": settings_ok
     }
 
 @router.post("/ingest", response_model=IngestDocumentResponse)
