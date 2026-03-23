@@ -93,14 +93,13 @@ function GeneratingSteps() {
 }
 
 const LANG_OPTIONS = [
-  { value: 'all', label: 'All Languages', flag: '' },
+  { value: 'all', label: 'Languages', flag: '' },
   { value: 'en', label: 'English', flag: '🇬🇧' },
   { value: 'fr', label: 'French', flag: '🇫🇷' },
   { value: 'de', label: 'German', flag: '🇩🇪' },
   { value: 'it', label: 'Italian', flag: '🇮🇹' },
   { value: 'es', label: 'Spanish', flag: '🇪🇸' },
   { value: 'pt', label: 'Portuguese', flag: '🇵🇹' },
-  { value: 'ar', label: 'Arabic', flag: '🇲🇦' },
 ];
 
 function LangDropdown({ value, onChange }) {
@@ -152,16 +151,56 @@ function LangDropdown({ value, onChange }) {
 }
 
 function DatePicker({ value, onChange }) {
-  const inputRef = React.useRef(null);
+  const [open, setOpen] = useState(false);
+  const [viewDate, setViewDate] = useState(() => value ? new Date(value + 'T00:00:00') : new Date());
+  const ref = React.useRef(null);
+
+  useEffect(() => {
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
   const formatted = value
     ? new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : null;
 
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayStr = new Date().toISOString().split('T')[0];
+  const monthName = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const dayNames = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+  const prevMonth = () => setViewDate(new Date(year, month - 1, 1));
+  const nextMonth = () => setViewDate(new Date(year, month + 1, 1));
+
+  const selectDay = (day) => {
+    const d = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    onChange(d);
+    setOpen(false);
+  };
+
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) cells.push(<span key={`e${i}`} className="cal-empty" />);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSelected = dateStr === value;
+    const isToday = dateStr === todayStr;
+    cells.push(
+      <button key={d} type="button"
+        className={`cal-day ${isSelected ? 'cal-day--sel' : ''} ${isToday ? 'cal-day--today' : ''}`}
+        onClick={() => selectDay(d)}
+      >{d}</button>
+    );
+  }
+
   return (
-    <div className="date-picker-wrapper">
+    <div className="date-picker-wrapper" ref={ref}>
       <button
         className={`date-trigger ${value ? 'date-trigger--active' : ''}`}
-        onClick={() => inputRef.current?.showPicker?.() || inputRef.current?.click()}
+        onClick={() => { setOpen(o => !o); if (value) setViewDate(new Date(value + 'T00:00:00')); }}
         type="button"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -172,23 +211,34 @@ function DatePicker({ value, onChange }) {
         </svg>
         <span>{formatted || 'Pick a date'}</span>
         {value && (
-          <span
-            className="date-clear"
-            onClick={e => { e.stopPropagation(); onChange(''); }}
-          >
+          <span className="date-clear" onClick={e => { e.stopPropagation(); onChange(''); }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </span>
         )}
       </button>
-      <input
-        ref={inputRef}
-        type="date"
-        className="date-input-hidden"
-        value={value}
-        onChange={e => onChange(e.target.value)}
-      />
+      {open && (
+        <div className="cal-popup">
+          <div className="cal-header">
+            <button type="button" className="cal-nav" onClick={prevMonth}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span className="cal-month">{monthName}</span>
+            <button type="button" className="cal-nav" onClick={nextMonth}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 6 15 12 9 18"/></svg>
+            </button>
+          </div>
+          <div className="cal-days-header">
+            {dayNames.map(d => <span key={d} className="cal-dname">{d}</span>)}
+          </div>
+          <div className="cal-grid">{cells}</div>
+          <div className="cal-footer">
+            <button type="button" className="cal-footer-btn" onClick={() => { onChange(''); setOpen(false); }}>Clear</button>
+            <button type="button" className="cal-footer-btn cal-footer-btn--today" onClick={() => { onChange(todayStr); setOpen(false); }}>Today</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
