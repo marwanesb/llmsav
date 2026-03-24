@@ -29,15 +29,8 @@ export default function App() {
         <div className="header-inner">
           {/* Brand */}
           <div className="header-brand">
-            <div className="stellantis-logo">
-              <svg width="36" height="36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="50" cy="50" r="48" stroke="#002F6C" strokeWidth="4" fill="white" />
-                <text x="50" y="62" textAnchor="middle" fill="#002F6C" fontSize="28" fontWeight="700" fontFamily="Inter, sans-serif">S</text>
-              </svg>
-            </div>
             <div className="brand-text">
-              <span className="brand-name">Stellantis</span>
-              <span className="brand-sub">SAV Agen <span className="brand-badge">t</span></span>
+              <span className="brand-name">SAV Agent</span>
             </div>
           </div>
 
@@ -75,11 +68,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* Scrolling brand ticker */}
         <div className="brands-ticker">
           <div className="brands-ticker-inner">
-            {['Abarth', 'Alfa Romeo', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall',
-              'Abarth', 'Alfa Romeo', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'].map((b, i) => (
+            {['Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall',
+              'Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'].map((b, i) => (
                 <span key={i} className="ticker-brand">{b}</span>
               ))}
           </div>
@@ -94,7 +86,7 @@ export default function App() {
       {/* ─── Footer ─── */}
       <footer className="app-footer">
         <div className="footer-inner">
-          <span>© 2025 Stellantis — LLM SAV Agents</span>
+          <span>© 2025 — LLM SAV Agents</span>
         </div>
       </footer>
     </div>

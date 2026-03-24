@@ -292,13 +292,13 @@ const SEED_TICKETS = [
 
 // ─── Message parser: extract VIN, model, mileage from free text ──────────────
 const VEHICLE_BRANDS = [
-  'Abarth', 'Alfa Romeo', 'Chrysler', 'Citroën', 'Citroen', 'Dodge', 'DS', 'Fiat', 'Jeep',
+  'Abarth', 'Chrysler', 'Citroën', 'Citroen', 'Dodge', 'DS', 'Fiat', 'Jeep',
   'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall', 'Dacia', 'Renault', 'BMW',
   'Mercedes', 'Volkswagen', 'VW', 'Audi', 'Toyota', 'Honda', 'Ford', 'Hyundai', 'Kia',
   'Nissan', 'Mazda', 'Volvo', 'Skoda', 'SEAT', 'Seat', 'Porsche', 'Lamborghini', 'Ferrari',
 ];
 
-// Sorted longest-first so "Alfa Romeo" matches before "Alfa"
+// Sorted longest-first
 const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
 
 function parseMessage(text) {

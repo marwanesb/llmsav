@@ -41,6 +41,7 @@ class ProcessResponse(BaseModel):
     match_result: MatchResult
     response_draft: GeneratedReply
     status_path_taken: str
+    agent7_result: Optional[Dict[str, Any]] = None
 
 class IngestDocumentRequest(BaseModel):
     file_path: str

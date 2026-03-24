@@ -8,7 +8,7 @@ with codecs.open(file_path, 'r', 'utf-8') as f:
 # ADD PARSER
 parser_code = """
 const VEHICLE_BRANDS = [
-  'Abarth','Alfa Romeo','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
+  'Abarth','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
   'Lancia','Maserati','Opel','Peugeot','Ram','Vauxhall'
 ];
 const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);

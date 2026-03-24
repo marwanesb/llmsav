@@ -309,18 +309,25 @@ Retourner UNIQUEMENT ce JSON brut (pas de markdown, pas de balises) :
   "resume_relance": "..."
 }}"""
 
-    # ── 6. Appel Gemini ───────────────────────────────────────────────────────
-    client  = get_gemini_client(api_key)
-    sys_pmt = SYSTEM_PROMPTS.get(langue, SYSTEM_PROMPTS["FR"])
+    # ── 6. Appel Gemini (ou Fallback Local) ───────────────────────────────────
+    if not api_key:
+        print("[Agent7] No API Key provided. Using local fallback.")
+        return local_relance_fallback(langue, num_dossier, missing_fields_raw, missing_labeled, contexte_connu, agent_4_output)
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=f"{sys_pmt}\n\n{user_prompt}",
-    )
-    raw_text = response.text.strip()
+    try:
+        client  = get_gemini_client(api_key)
+        sys_pmt = SYSTEM_PROMPTS.get(langue, SYSTEM_PROMPTS["FR"])
 
-    # ── 7. Parser la réponse ──────────────────────────────────────────────────
-    email_data = _parse_gemini_response(raw_text)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=f"{sys_pmt}\n\n{user_prompt}",
+        )
+        raw_text = response.text.strip()
+        email_data = _parse_gemini_response(raw_text)
+        model_used = "gemini-2.5-flash"
+    except Exception as e:
+        print(f"[Agent7] Gemini call failed: {e}. Falling back to local.")
+        return local_relance_fallback(langue, num_dossier, missing_fields_raw, missing_labeled, contexte_connu, agent_4_output)
 
     # Nettoyage final : supprimer caractères parasites en fin de corps
     corps = email_data.get("corps", raw_text).rstrip("?!*#~`")
@@ -338,8 +345,8 @@ Retourner UNIQUEMENT ce JSON brut (pas de markdown, pas de balises) :
         "langue":                   langue,
         "champs_manquants":         missing_fields_raw,
         "champs_manquants_libelles": missing_labeled,
-        "champs_illisibles_image":  champs_illisibles,       # ← nouveau
-        "demande_renvoi_image":     len(champs_illisibles) > 0,  # ← nouveau
+        "champs_illisibles_image":  champs_illisibles,
+        "demande_renvoi_image":     len(champs_illisibles) > 0,
         "contexte_connu":           contexte_connu,
         "email_relance": {
             "objet": email_data.get("objet", "Demande d'informations complémentaires"),
@@ -349,7 +356,7 @@ Retourner UNIQUEMENT ce JSON brut (pas de markdown, pas de balises) :
         "is_valid":         agent_4_output.get("is_valid", False),
         "coherence_alerts": agent_4_output.get("coherence_alerts", []),
         "processing_time_s": elapsed,
-        "model_used":        "gemini-2.5-flash",
+        "model_used":        model_used,
     }
 
     _save_to_history({
@@ -365,6 +372,53 @@ Retourner UNIQUEMENT ce JSON brut (pas de markdown, pas de balises) :
     })
 
     return result
+
+
+def local_relance_fallback(lang, dossier, m_raw, m_labels, known, agent4_out):
+    """Générateur de relance local (sans LLM) en cas d'absence de clé ou d'erreur."""
+    
+    templates = {
+        "FR": {
+            "objet": f"Complément d'information nécessaire - Dossier {dossier}",
+            "intro": "Bonjour,\n\nNous avons bien reçu votre demande concernant votre véhicule Stellantis.",
+            "corps": "Cependant, il nous manque des éléments indispensables pour traiter votre dossier :\n\n{fields}\n\nPourriez-vous nous communiquer ces informations ? Cela nous permettra de finaliser l'analyse technique de votre demande.",
+            "outro": "Cordialement,\nService SAV Stellantis"
+        },
+        "EN": {
+            "objet": f"Additional Information Required - Case {dossier}",
+            "intro": "Hello,\n\nWe have received your request regarding your Stellantis vehicle.",
+            "corps": "However, we are missing some essential information to process your case:\n\n{fields}\n\nPlease provide these details as soon as possible so we can finalize the technical analysis.",
+            "outro": "Sincerely,\nStellantis After-Sales Service"
+        }
+    }
+    
+    t = templates.get(lang.upper(), templates["FR"])
+    fields_str = "\n".join([f"  • {lbl}" for lbl in m_labels])
+    
+    email_body = f"{t['intro']}\n\n{t['corps'].format(fields=fields_str)}\n\n{t['outro']}"
+    
+    res = {
+        "relance_id": f"REL-LOCAL-{uuid.uuid4().hex[:6].upper()}",
+        "num_dossier": dossier,
+        "timestamp": datetime.now().isoformat(),
+        "num_tentative": 1,
+        "langue": lang,
+        "champs_manquants": m_raw,
+        "champs_manquants_libelles": m_labels,
+        "champs_illisibles_image": {},
+        "demande_renvoi_image": False,
+        "contexte_connu": known,
+        "email_relance": {
+            "objet": t["objet"],
+            "corps": email_body
+        },
+        "resume_relance": f"Relance locale (Auto) - {len(m_raw)} champs manquants",
+        "is_valid": agent4_out.get("is_valid", False),
+        "coherence_alerts": agent4_out.get("coherence_alerts", []),
+        "processing_time_s": 0.01,
+        "model_used": "local_fallback"
+    }
+    return res
 
 
 def _parse_gemini_response(raw: str) -> dict:

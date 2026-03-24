@@ -1,7 +1,7 @@
 import React from 'react';
 import './Header.css';
 
-const STELLANTIS_BRANDS = ['Abarth', 'Alfa Romeo', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'];
+const STELLANTIS_BRANDS = ['Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'];
 
 export default function Header({ activeTab, setActiveTab, health }) {
   return (
@@ -9,23 +9,8 @@ export default function Header({ activeTab, setActiveTab, health }) {
       <div className="header-inner">
         {/* Logo area */}
         <div className="header-brand">
-          <a
-            href="https://www.stellantis.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="stellantis-logo-link"
-            aria-label="Open Stellantis website"
-          >
-            <img
-              src="https://commons.wikimedia.org/wiki/File:Stellantis.svg"
-              alt="Stellantis logo"
-              className="stellantis-logo-img"
-            />
-          </a>
-
           <div className="brand-text">
-            <span className="brand-name">Stellantis</span>
-            <span className="brand-sub">SAV Agent <span className="brand-badge">5</span></span>
+            <span className="brand-name">SAV Agent</span>
           </div>
         </div>
 

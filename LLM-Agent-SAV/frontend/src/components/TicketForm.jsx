@@ -49,8 +49,8 @@ const EXAMPLE_MESSAGES = [
 
 
 const VEHICLE_BRANDS = [
-  'Abarth','Alfa Romeo','Chrysler','Citroën','Citroen','Dodge','DS','Fiat','Jeep',
-  'Lancia','Maserati','Opel','Peugeot','Ram','Vauxhall'
+  'Abarth', 'Chrysler', 'Citroën', 'Citroen', 'Dodge', 'DS', 'Fiat', 'Jeep',
+  'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'
 ];
 const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
 
@@ -98,7 +98,7 @@ function parseMessage(text) {
     const m = text.match(re);
     if (m) {
       let modelStr = m[1].trim();
-      const stopWords = ['has','have','is','was','the','my','a','an','and','that','which','wont','avec','et','qui'];
+      const stopWords = ['has', 'have', 'is', 'was', 'the', 'my', 'a', 'an', 'and', 'that', 'which', 'wont', 'avec', 'et', 'qui'];
       const parts = modelStr.split(/\s+/);
       const clean = [];
       for (const p of parts) {
@@ -135,13 +135,13 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
     const msg = e.target.value;
     setMessage(msg);
     setCharCount(msg.length);
-    
+
     const parsed = parseMessage(msg);
-    if (parsed.vin && (!vin || autoFields.vin)) { setVin(parsed.vin); setAutoFields(f=>({...f, vin: true})); }
-    if (parsed.model && (!model || autoFields.model)) { setModel(parsed.model); setAutoFields(f=>({...f, model: true})); }
-    if (parsed.mileage && (!mileage || autoFields.mileage)) { setMileage(parsed.mileage); setAutoFields(f=>({...f, mileage: true})); }
-    if (parsed.language && (!language || autoFields.language)) { setLanguage(parsed.language); setAutoFields(f=>({...f, language: true})); }
-    if (parsed.category && (!category || autoFields.category)) { setCategory(parsed.category); setAutoFields(f=>({...f, category: true})); }
+    if (parsed.vin && (!vin || autoFields.vin)) { setVin(parsed.vin); setAutoFields(f => ({ ...f, vin: true })); }
+    if (parsed.model && (!model || autoFields.model)) { setModel(parsed.model); setAutoFields(f => ({ ...f, model: true })); }
+    if (parsed.mileage && (!mileage || autoFields.mileage)) { setMileage(parsed.mileage); setAutoFields(f => ({ ...f, mileage: true })); }
+    if (parsed.language && (!language || autoFields.language)) { setLanguage(parsed.language); setAutoFields(f => ({ ...f, language: true })); }
+    if (parsed.category && (!category || autoFields.category)) { setCategory(parsed.category); setAutoFields(f => ({ ...f, category: true })); }
   }
 
   function loadExample(ex) {
@@ -153,12 +153,12 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
     setMileage(ex.mileage || parsed.mileage || '');
     setLanguage(parsed.language || '');
     setCategory(parsed.category || '');
-    setAutoFields({ 
-      vin: !ex.vin && !!parsed.vin, 
-      model: !ex.model && !!parsed.model, 
-      mileage: !ex.mileage && !!parsed.mileage, 
-      language: !!parsed.language, 
-      category: !!parsed.category 
+    setAutoFields({
+      vin: !ex.vin && !!parsed.vin,
+      model: !ex.model && !!parsed.model,
+      mileage: !ex.mileage && !!parsed.mileage,
+      language: !!parsed.language,
+      category: !!parsed.category
     });
     setShowAdvanced(true);
     setSubmitted(false);
@@ -202,8 +202,8 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
         <div className="submission-success">
           <div className="success-icon">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="1.5">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22,4 12,14.01 9,11.01"/>
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22,4 12,14.01 9,11.01" />
             </svg>
           </div>
           <h2 className="success-title">Request Submitted!</h2>
@@ -222,7 +222,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
         <div className="card-header-left">
           <div className="card-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#002F6C" strokeWidth="2">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
           </div>
           <div>
@@ -275,12 +275,12 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
               {charCount} chars
             </span>
           </div>
-          
+
           <div className="attachment-row" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', fontSize: '0.9rem' }}>
             {imageFile ? (
               <div style={{ display: 'flex', alignItems: 'center', color: '#002F6C', fontWeight: '500' }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '6px' }}>
-                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                 </svg>
                 <label htmlFor="ticket-image-upload" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>Change Image <span style={{ margin: '0 8px', color: '#64748b', fontWeight: 'normal' }}>{imageFile.name}</span></label>
                 <button type="button" onClick={() => setImageFile(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', padding: '2px' }}>
@@ -290,22 +290,22 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', color: '#002F6C', fontWeight: '500' }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '6px' }}>
-                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                 </svg>
                 <label htmlFor="ticket-image-upload" style={{ cursor: 'pointer' }}>Attach Image</label>
               </div>
             )}
-            <input 
-              id="ticket-image-upload" 
-              type="file" 
-              accept="image/*" 
-              style={{ display: 'none' }} 
+            <input
+              id="ticket-image-upload"
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
               onChange={e => {
                 if (e.target.files && e.target.files[0]) {
                   setImageFile(e.target.files[0]);
                 }
                 e.target.value = null;
-              }} 
+              }}
             />
           </div>
           {charCount > 0 && charCount < 10 && (
@@ -320,7 +320,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
           onClick={() => setShowAdvanced(v => !v)}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: showAdvanced ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-            <polyline points="6,9 12,15 18,9"/>
+            <polyline points="6,9 12,15 18,9" />
           </svg>
           {showAdvanced ? 'Hide' : 'Show'} vehicle &amp; settings
         </button>
@@ -337,7 +337,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="text"
                   placeholder="e.g. VF3CCHNZ1HE123456"
                   value={vin}
-                  onChange={e => { setVin(e.target.value); setAutoFields(af=>({...af, vin: false})); }}
+                  onChange={e => { setVin(e.target.value); setAutoFields(af => ({ ...af, vin: false })); }}
                   maxLength={17}
                 />
               </div>
@@ -349,7 +349,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="text"
                   placeholder="e.g. Peugeot 208"
                   value={model}
-                  onChange={e => { setModel(e.target.value); setAutoFields(af=>({...af, model: false})); }}
+                  onChange={e => { setModel(e.target.value); setAutoFields(af => ({ ...af, model: false })); }}
                 />
               </div>
             </div>
@@ -362,7 +362,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   type="number"
                   placeholder="e.g. 35000"
                   value={mileage}
-                  onChange={e => { setMileage(e.target.value); setAutoFields(af=>({...af, mileage: false})); }}
+                  onChange={e => { setMileage(e.target.value); setAutoFields(af => ({ ...af, mileage: false })); }}
                   min={0}
                 />
               </div>
@@ -372,7 +372,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   id="language-select"
                   className="field-input field-select"
                   value={language}
-                  onChange={e => { setLanguage(e.target.value); setAutoFields(af=>({...af, language: false})); }}
+                  onChange={e => { setLanguage(e.target.value); setAutoFields(af => ({ ...af, language: false })); }}
                 >
                   {LANGUAGE_OPTIONS.map(l => (
                     <option key={l.value} value={l.value}>{l.label}</option>
@@ -387,7 +387,7 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
                   id="category-select"
                   className="field-input field-select"
                   value={category}
-                  onChange={e => { setCategory(e.target.value); setAutoFields(af=>({...af, category: false})); }}
+                  onChange={e => { setCategory(e.target.value); setAutoFields(af => ({ ...af, category: false })); }}
                 >
                   {CATEGORY_OPTIONS.map(c => (
                     <option key={c.value} value={c.value}>{c.label}</option>
@@ -423,8 +423,8 @@ export default function TicketForm({ onSubmit, loading, mode = 'direct' }) {
           ) : (
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="22" y1="2" x2="11" y2="13"/>
-                <polygon points="22,2 15,22 11,13 2,9"/>
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22,2 15,22 11,13 2,9" />
               </svg>
               {mode === 'user' ? 'Submit Request' : 'Process Ticket'}
             </>

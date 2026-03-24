@@ -17,8 +17,10 @@ from app.services.vectorstore.chroma_store import get_vector_store
 from app.services.storage.minio_client import get_minio_client
 from app.services.llm.provider import get_llm_provider
 from app.services.lang.detector import detect_language
+from app.agents.agent7_relance import run_agent_followup
 import json
 import uuid
+import os
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -78,13 +80,14 @@ def process_ticket(request: ProcessRequest):
         # 1. Basic pre-processing + Extract context (using Gemini LLM for smart extraction MVP)
         llm = get_llm_provider()
         extraction_prompt = f"""Extract context from this SAV ticket. Output pure JSON format (NO backticks).
+        If an entity like 'vin' is not found, use null or an empty string.
         Message: '{request.customer_message}'
         JSON SCHEMA:
         {{
             "issue_summary": "Short 1 sentence summary", 
             "urgency": "low/medium/high", 
             "key_entities": {{
-                "vin": "vin if present (validate format)", 
+                "vin": "17-char VIN if present", 
                 "model": "vehicle model", 
                 "mileage": "mileage as number if found",
                 "year": "manufacturing year if found"
@@ -103,8 +106,11 @@ def process_ticket(request: ProcessRequest):
         if not isinstance(key_ents, dict):
             key_ents = {}
             
-        if request.vin: key_ents["vin"] = request.vin
-        if request.model: key_ents["model"] = request.model
+        # Prioritize manual input from form if provided
+        if request.vin and request.vin.strip(): 
+            key_ents["vin"] = request.vin.strip()
+        if request.model and request.model.strip(): 
+            key_ents["model"] = request.model.strip()
         
         extracted_json["key_entities"] = key_ents
         
@@ -127,12 +133,37 @@ def process_ticket(request: ProcessRequest):
         generator = get_response_generator()
         reply = generator.generate(request.customer_message, context, match_result, mode, request.language_override)
 
+        # 5. Agent 7 Relance Integration (New)
+        agent7_result = None
+        if mode == "follow_up_request":
+            missing_fields = []
+            if not context.key_entities.get("vin"):
+                missing_fields.append("vin")
+            
+            if missing_fields:
+                try:
+                    # Mocking agent outputs for agent7 compatibility
+                    agent1_out = {"langue_detectee": context.detected_language}
+                    agent2_out = {} # No image data yet
+                    agent4_out = {"missing_fields": missing_fields, "validation_details": {f: "MISSING" for f in missing_fields}}
+                    
+                    gemini_key = os.getenv("GEMINI_API_KEY")
+                    agent7_result = run_agent_followup(
+                        api_key=gemini_key,
+                        agent_1_output=agent1_out,
+                        agent_2_output=agent2_out,
+                        agent_4_output=agent4_out
+                    )
+                except Exception as e:
+                    logger.warning(f"Agent 7 relance failed: {e}")
+
         response_payload = ProcessResponse(
             detected_language=context.detected_language,
             normalized_context=context,
             match_result=match_result,
             response_draft=reply,
-            status_path_taken=mode
+            status_path_taken=mode,
+            agent7_result=agent7_result
         )
         
         # Save trace to MinIO

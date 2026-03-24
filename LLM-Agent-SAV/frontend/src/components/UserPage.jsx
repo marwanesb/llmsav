@@ -17,7 +17,7 @@ export default function UserPage() {
           <div>
             <h1 className="user-hero-title">Customer Support Portal</h1>
             <p className="user-hero-sub">
-              Experiencing an issue with your Stellantis vehicle? Tell us about it and our team will respond with a personalised solution.
+              Experiencing an issue with your vehicle? Tell us about it and our team will respond with a personalised solution.
             </p>
           </div>
         </div>
@@ -74,7 +74,7 @@ function InfoCard() {
       <div className="info-block info-block--blue">
         <h3 className="info-block-title">Supported brands</h3>
         <div className="brand-pills">
-          {['Peugeot', 'Citroën', 'DS', 'Opel', 'Fiat', 'Alfa Romeo', 'Jeep', 'Maserati', 'Dodge', 'Ram', 'Chrysler', 'Lancia', 'Vauxhall', 'Abarth'].map(b => (
+          {['Peugeot', 'Citroën', 'DS', 'Opel', 'Fiat', 'Jeep', 'Maserati', 'Dodge', 'Ram', 'Chrysler', 'Lancia', 'Vauxhall', 'Abarth'].map(b => (
             <span key={b} className="brand-pill">{b}</span>
           ))}
         </div>

@@ -19,6 +19,87 @@
 .error-title { font-size: 15px; font-weight: 600; color: #b91c1c; margin: 0 0 4px; }
 .error-msg   { font-size: 13px; color: #7f1d1d; margin: 0; line-height: 1.5; }
 
+/* ── Relance card (Agent 7) ─────────────────────────────────────────────── */
+.relance-card {
+  background: #fffdfa;
+  border: 1px solid #fed7aa;
+  position: relative;
+  overflow: hidden;
+}
+
+.relance-alert-box {
+  margin-top: 16px;
+  padding: 14px;
+  background: #fff7ed;
+  border: 1px solid #ffedd5;
+  border-radius: 10px;
+}
+
+.relance-alert-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9a3412;
+  margin: 0 0 10px;
+}
+
+.relance-missing-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.missing-field-tag {
+  background: #ffedd5;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #fdba74;
+}
+
+.relance-email-preview {
+  margin-top: 18px;
+}
+
+.relance-email-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  margin-bottom: 8px;
+}
+
+.relance-email-content {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.relance-email-subject {
+  font-size: 14px;
+  color: #111827;
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.relance-email-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.relance-email-body p {
+  margin: 0 0 8px;
+}
+
+.status-badge--warning {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fb923c44;
+}
+
 /* ── Base card ──────────────────────────────────────────────────────────── */
 .result-card {
   background: #ffffff;
