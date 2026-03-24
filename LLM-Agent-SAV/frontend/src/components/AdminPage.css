@@ -1274,6 +1274,123 @@
   max-width: 360px;
 }
 
+/* ─── Enhanced Confirm Delete Dialog ──────────────────────────── */
+.modal-box--confirm {
+  max-width: 400px;
+  text-align: center;
+  padding: 32px 28px 24px;
+  animation: confirmSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confirmSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.confirm-icon-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.confirm-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  border: 2px solid #fecaca;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.06);
+  transition: box-shadow 0.3s ease;
+}
+
+.modal-box--confirm:hover .confirm-icon-circle {
+  box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.10);
+}
+
+.confirm-content {
+  margin-bottom: 24px;
+}
+
+.confirm-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+
+.confirm-msg {
+  font-size: 13.5px;
+  color: #6b7280;
+  margin: 0;
+  padding: 0;
+  line-height: 1.55;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  padding: 10px 24px;
+  min-width: 110px;
+}
+
+.confirm-btn--cancel {
+  background: #ffffff;
+  color: #374151;
+  border: 1.5px solid #d1d5db;
+}
+
+.confirm-btn--cancel:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.confirm-btn--delete {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+  border: 1.5px solid #dc2626;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+}
+
+.confirm-btn--delete:hover {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  border-color: #ef4444;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+}
+
+.confirm-btn--delete:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(220, 38, 38, 0.3);
+}
+
 .modal-header {
   display: flex;
   align-items: center;
@@ -1357,14 +1474,8 @@
   padding-top: 4px;
 }
 
-/* Confirm dialog message */
-.confirm-msg {
-  font-size: 13px;
-  color: #374151;
-  margin: 0;
-  padding: 16px 22px;
-  line-height: 1.55;
-}
+
+
 
 /* Auto-extract badge on label */
 .auto-chip {
