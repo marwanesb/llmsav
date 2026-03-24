@@ -222,11 +222,11 @@ function DatePicker({ value, onChange }) {
         <div className="cal-popup">
           <div className="cal-header">
             <button type="button" className="cal-nav" onClick={prevMonth}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6" /></svg>
             </button>
             <span className="cal-month">{monthName}</span>
             <button type="button" className="cal-nav" onClick={nextMonth}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 6 15 12 9 18"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 6 15 12 9 18" /></svg>
             </button>
           </div>
           <div className="cal-days-header">
@@ -253,6 +253,7 @@ function timeAgo(isoString) {
 
 const SEED_TICKETS = [
   {
+    id: 'seed-1',
     customer_message: "Bonjour, ma Peugeot 208 de 2022 ne démarre pas ce matin. La batterie semble aller bien puisque les phares fonctionnent. Aucun code d'erreur au tableau de bord. VIN: VF3CCHNZ1HE123456, kilométrage environ 35 000 km. Merci pour votre aide.",
     vin: 'VF3CCHNZ1HE123456',
     model: 'Peugeot 208',
@@ -568,11 +569,14 @@ export default function AdminPage() {
     }
   }, []);
 
+  // Pause polling while any modal is open to prevent re-renders interfering with user interaction
+  const modalOpen = !!deleteId || !!showCreate || !!editTicket;
   useEffect(() => {
     loadTickets();
+    if (modalOpen) return; // skip interval while a modal is open
     const interval = setInterval(loadTickets, 3000);
     return () => clearInterval(interval);
-  }, [loadTickets]);
+  }, [loadTickets, modalOpen]);
 
   const selectedTicket = tickets.find(t => t.id === selectedId);
 
