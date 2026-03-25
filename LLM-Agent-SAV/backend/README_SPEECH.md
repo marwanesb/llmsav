@@ -24,7 +24,7 @@ git push
 ---
 
 ### Introduction
-"Good morning, everyone. Thank you for joining me today. I'm excited to present **Agent 5**, our new Retrieval-Augmented Generation—or RAG—engine, specifically designed for our Service Après-Vente (SAV) Automotive department. 
+"Good morning, everyone. Thank you for joining me today. I'm excited to present **Agents**, our new Retrieval-Augmented Generation—or RAG—engine, specifically designed for our Service Après-Vente (SAV) Automotive department. 
 
 What you are looking at in this project folder is a standalone, fully-functional microservice. We built this to solve a very specific, high-value problem: **How do we respond to customer vehicle issues instantly, accurately, and safely, while perfectly matching their language?**"
 

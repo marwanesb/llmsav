@@ -68,15 +68,8 @@ export default function App() {
           </div>
         </div>
 
-        <div className="brands-ticker">
-          <div className="brands-ticker-inner">
-            {['Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall',
-              'Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'].map((b, i) => (
-                <span key={i} className="ticker-brand">{b}</span>
-              ))}
-          </div>
-        </div>
       </header>
+
 
       {/* ─── Main ─── */}
       <main className="app-main">

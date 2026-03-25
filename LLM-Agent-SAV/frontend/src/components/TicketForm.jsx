@@ -25,32 +25,32 @@ const CATEGORY_OPTIONS = [
 
 const EXAMPLE_MESSAGES = [
   {
-    label: 'Peugeot 208 — Won\'t Start',
-    text: 'Hello, my 2022 Peugeot 208 has not started since this morning. The battery seems fine as the headlights turn on. There are no error messages on the dashboard. My VIN is VF3CCHNZ1HE123456. I have around 35,000 km on the odometer. Could you please help me?',
-    vin: 'VF3CCHNZ1HE123456',
-    model: 'Peugeot 208',
+    label: 'SUV Model X — Won\'t Start',
+    text: 'Hello, my 2022 SUV has not started since this morning. The battery seems fine as the headlights turn on. There are no error messages on the dashboard. My VIN is ABC123DEF4567890. I have around 35,000 km on the odometer. Could you please help me?',
+    vin: 'ABC123DEF4567890',
+    model: 'SUV Model X',
     mileage: '35000',
   },
   {
-    label: 'Jeep Grand Cherokee — Transmission',
-    text: 'My 2021 Jeep Grand Cherokee (VIN 1C4RJFLG3MC500001) is displaying a transmission error code P0730. The vehicle has approximately 52,000 miles and is still under warranty. I need urgent assistance as the car is not drivable.',
-    vin: '1C4RJFLG3MC500001',
-    model: 'Jeep Grand Cherokee',
+    label: 'Sedan — Transmission Issue',
+    text: 'My 2021 Sedan (VIN GHI987JKL6543210) is displaying a transmission error code P0730. The vehicle has approximately 52,000 miles and is still under warranty. I need urgent assistance as the car is not drivable.',
+    vin: 'GHI987JKL6543210',
+    model: 'Generic Sedan',
     mileage: '52000',
   },
   {
-    label: 'Fiat 500 — Air Conditioning',
-    text: 'Good morning, I have a 2019 Fiat 500 (VIN ZFA3120000J123456, 28,000 km) and the air conditioning stopped working last week. The fan blows but only warm air comes out. The issue started after a recent service. Please advise on next steps.',
-    vin: 'ZFA3120000J123456',
-    model: 'Fiat 500',
+    label: 'Compact Car — Air Conditioning',
+    text: 'Good morning, I have a 2019 Compact Car (VIN MNO456PQR7890123, 28,000 km) and the air conditioning stopped working last week. The fan blows but only warm air comes out. The issue started after a recent service. Please advise on next steps.',
+    vin: 'MNO456PQR7890123',
+    model: 'Compact Car',
     mileage: '28000',
   },
 ];
 
 
 const VEHICLE_BRANDS = [
-  'Abarth', 'Chrysler', 'Citroën', 'Citroen', 'Dodge', 'DS', 'Fiat', 'Jeep',
-  'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'
+  'Toyota', 'Volkswagen', 'Ford', 'Honda', 'Hyundai', 'Nissan', 'Chevrolet', 'Kia',
+  'Mercedes-Benz', 'BMW', 'Audi', 'Tesla', 'Renault', 'Peugeot', 'Fiat', 'Jeep'
 ];
 const SORTED_BRANDS = [...VEHICLE_BRANDS].sort((a, b) => b.length - a.length);
 

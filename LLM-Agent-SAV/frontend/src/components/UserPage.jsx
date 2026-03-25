@@ -74,7 +74,7 @@ function InfoCard() {
       <div className="info-block info-block--blue">
         <h3 className="info-block-title">Supported brands</h3>
         <div className="brand-pills">
-          {['Peugeot', 'Citroën', 'DS', 'Opel', 'Fiat', 'Jeep', 'Maserati', 'Dodge', 'Ram', 'Chrysler', 'Lancia', 'Vauxhall', 'Abarth'].map(b => (
+          {['Toyota', 'Volkswagen', 'Ford', 'Honda', 'Hyundai', 'Nissan', 'Chevrolet', 'Kia', 'Mercedes-Benz', 'BMW', 'Audi', 'Tesla', 'Renault', 'Peugeot', 'Fiat', 'Jeep'].map(b => (
             <span key={b} className="brand-pill">{b}</span>
           ))}
         </div>

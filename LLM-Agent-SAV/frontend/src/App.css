@@ -287,11 +287,13 @@ body {
 .role-btn--active:hover {
   background: #003d8f;
   border-color: #003d8f;
+  color: #ffffff;
 }
 
 .role-btn--admin.role-btn--active {
   background: #1e3a5f;
   border-color: #1e3a5f;
+  color: #ffffff;
 }
 
 /* Status dot */

@@ -10,13 +10,13 @@ cd LLM-Agent-SAV\backend  ;
 .\venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ------------------------------------------------
 # 1. Stage all changes
-git add -A
+git add -A ;
 
 # 2. Commit with a message describing what you changed
-git commit -m "your message here"
+git commit -m "message here" ;
 
 # 3. Push to GitHub
-git push
+git push ;
 
 
 An AI-powered **Service Après-Vente (After-Sales Support)** automation system built with FastAPI + Gemini AI. It ingests customer support tickets, retrieves relevant historical cases from a vector knowledge base, and generates empathetic, multilingual responses tailored to each customer's issue — all with a React frontend split into a **Customer Portal** and an **Admin Panel**.

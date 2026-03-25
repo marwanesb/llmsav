@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     # Startup actions
     settings = get_settings()
-    logging.info(f"Starting Agent 5 Oussama API in {settings.app_env} mode")
+    logging.info(f"Starting Agents API in {settings.app_env} mode")
     yield
     # Shutdown
     logging.info("Shutting down API")

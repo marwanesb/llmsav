@@ -254,9 +254,9 @@ function timeAgo(isoString) {
 const SEED_TICKETS = [
   {
     id: 'seed-1',
-    customer_message: "Bonjour, ma Peugeot 208 de 2022 ne démarre pas ce matin. La batterie semble aller bien puisque les phares fonctionnent. Aucun code d'erreur au tableau de bord. VIN: VF3CCHNZ1HE123456, kilométrage environ 35 000 km. Merci pour votre aide.",
-    vin: 'VF3CCHNZ1HE123456',
-    model: 'Peugeot 208',
+    customer_message: "Bonjour, mon SUV de 2022 ne démarre pas ce matin. La batterie semble aller bien puisque les phares fonctionnent. Aucun code d'erreur au tableau de bord. VIN: ABC123DEF4567890, kilométrage environ 35 000 km. Merci pour votre aide.",
+    vin: 'ABC123DEF4567890',
+    model: 'SUV Model X',
     mileage: 35000,
     customerName: 'Jean-Paul Moreau',
     submittedAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
@@ -266,9 +266,9 @@ const SEED_TICKETS = [
   },
   {
     id: 'seed-2',
-    customer_message: "My 2021 Jeep Grand Cherokee (VIN 1C4RJFLG3MC500001) shows transmission error code P0730. It has 52,000 miles and is still under warranty. The vehicle is not driveable. Please prioritise.",
-    vin: '1C4RJFLG3MC500001',
-    model: 'Jeep Grand Cherokee',
+    customer_message: "My 2021 Sedan (VIN GHI987JKL6543210) shows transmission error code P0730. It has 52,000 miles and is still under warranty. The vehicle is not driveable. Please prioritise.",
+    vin: 'GHI987JKL6543210',
+    model: 'Generic Sedan',
     mileage: 52000,
     customerName: 'Sarah Williams',
     submittedAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
@@ -278,9 +278,9 @@ const SEED_TICKETS = [
   },
   {
     id: 'seed-3',
-    customer_message: "Buongiorno, ho una Fiat 500 del 2019 (VIN ZFA3120000J123456, 28.000 km). L'aria condizionata ha smesso di funzionare la scorsa settimana — la ventola gira ma esce solo aria calda. Il problema è iniziato dopo un tagliando.",
-    vin: 'ZFA3120000J123456',
-    model: 'Fiat 500',
+    customer_message: "Buongiorno, ho una city car del 2019 (VIN MNO456PQR7890123, 28.000 km). L'aria condizionata ha smesso di funzionare la scorsa settimana — la ventola gira ma esce solo aria calda. Il problema è iniziato dopo un tagliando.",
+    vin: 'MNO456PQR7890123',
+    model: 'City Car',
     mileage: 28000,
     customerName: 'Marco Rossi',
     submittedAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
@@ -292,10 +292,9 @@ const SEED_TICKETS = [
 
 // ─── Message parser: extract VIN, model, mileage from free text ──────────────
 const VEHICLE_BRANDS = [
-  'Abarth', 'Chrysler', 'Citroën', 'Citroen', 'Dodge', 'DS', 'Fiat', 'Jeep',
-  'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall', 'Dacia', 'Renault', 'BMW',
-  'Mercedes', 'Volkswagen', 'VW', 'Audi', 'Toyota', 'Honda', 'Ford', 'Hyundai', 'Kia',
-  'Nissan', 'Mazda', 'Volvo', 'Skoda', 'SEAT', 'Seat', 'Porsche', 'Lamborghini', 'Ferrari',
+  'Toyota', 'Volkswagen', 'Ford', 'Honda', 'Hyundai', 'Nissan', 'Chevrolet', 'Kia',
+  'Mercedes-Benz', 'BMW', 'Audi', 'Tesla', 'Renault', 'Peugeot', 'Fiat', 'Jeep',
+  'Dacia', 'Mazda', 'Volvo', 'Skoda', 'SEAT', 'Porsche', 'Ferrari',
 ];
 
 // Sorted longest-first

@@ -1,7 +1,7 @@
 import React from 'react';
 import './Header.css';
 
-const STELLANTIS_BRANDS = ['Abarth', 'Chrysler', 'Citroën', 'Dodge', 'DS', 'Fiat', 'Jeep', 'Lancia', 'Maserati', 'Opel', 'Peugeot', 'Ram', 'Vauxhall'];
+
 
 export default function Header({ activeTab, setActiveTab, health }) {
   return (
@@ -50,14 +50,7 @@ export default function Header({ activeTab, setActiveTab, health }) {
         </div>
       </div>
 
-      {/* Scrolling brand ticker */}
-      <div className="brands-ticker">
-        <div className="brands-ticker-inner">
-          {[...STELLANTIS_BRANDS, ...STELLANTIS_BRANDS].map((b, i) => (
-            <span key={i} className="ticker-brand">{b}</span>
-          ))}
-        </div>
-      </div>
     </header>
+
   );
 }

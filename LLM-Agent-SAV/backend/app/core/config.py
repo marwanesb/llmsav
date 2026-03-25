@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_prefix: str = "/api/v1"
     
-    # Matching thresholds for Agent 5
+    # Matching thresholds for Agents
     strong_match_threshold: float = 0.72
     weak_match_threshold: float = 0.45
     no_match_threshold: float = 0.30
@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     minio_endpoint: str = "127.0.0.1:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin123"
-    minio_bucket_name: str = "agent5-oussama"
+    minio_bucket_name: str = "agents-api"
     minio_secure: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
