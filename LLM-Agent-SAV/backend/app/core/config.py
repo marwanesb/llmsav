@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     minio_secret_key: str = "minioadmin123"
     minio_bucket_name: str = "agents-api"
     minio_secure: bool = False
+    
+    # Listening Email
+    listening_email: str = "support@votre-domaine.com"
+
+    # Gmail IMAP Polling
+    gmail_email: str = ""           # e.g. test@gmail.com
+    gmail_app_password: str = ""    # Gmail App Password (not your login password)
+    gmail_poll_interval: int = 30   # seconds between polls
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

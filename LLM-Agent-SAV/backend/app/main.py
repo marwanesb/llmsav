@@ -1,4 +1,5 @@
 import logging
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,14 +8,35 @@ from app.api.router import api_router
 
 logging.basicConfig(level=logging.INFO)
 
+_poller_task = None
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup actions
+    global _poller_task
     settings = get_settings()
     logging.info(f"Starting Agents API in {settings.app_env} mode")
+
+    # Start Gmail poller if credentials are configured
+    if settings.gmail_email and settings.gmail_app_password:
+        from app.services.gmail_poller import poll_gmail_inbox
+        _poller_task = asyncio.create_task(
+            poll_gmail_inbox(
+                settings.gmail_email,
+                settings.gmail_app_password,
+                settings.gmail_poll_interval,
+            )
+        )
+        logging.info(f"[GmailPoller] Polling {settings.gmail_email} every {settings.gmail_poll_interval}s")
+    else:
+        logging.warning("[GmailPoller] No Gmail credentials set — skipping IMAP poller. Set GMAIL_EMAIL and GMAIL_APP_PASSWORD in .env")
+
     yield
+
     # Shutdown
+    if _poller_task:
+        _poller_task.cancel()
     logging.info("Shutting down API")
+
 
 def create_app() -> FastAPI:
     settings = get_settings()

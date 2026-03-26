@@ -18,6 +18,8 @@ from app.services.storage.minio_client import get_minio_client
 from app.services.llm.provider import get_llm_provider
 from app.services.lang.detector import detect_language
 from app.agents.agent7_relance import run_agent_followup
+from app.services.ticket_store import get_ticket_store
+from app.core.config import get_settings
 import json
 import uuid
 import os
@@ -40,6 +42,107 @@ def health_check() -> Any:
         "service": "agent-5-oussama",
         "ollama_configured": settings_ok
     }
+
+@router.get("/tickets")
+async def list_tickets():
+    """List all tickets from the email store"""
+    store = get_ticket_store()
+    return store.get_all()
+
+@router.delete("/tickets/{ticket_id}")
+async def delete_ticket_endpoint(ticket_id: str):
+    """Delete a ticket"""
+    store = get_ticket_store()
+    if store.delete(ticket_id):
+        return {"success": True}
+    raise HTTPException(status_code=404, detail="Ticket not found")
+
+@router.post("/tickets/{ticket_id}")
+async def update_ticket_endpoint(ticket_id: str, updates: dict):
+    """Update a ticket"""
+    store = get_ticket_store()
+    updated = store.update(ticket_id, updates)
+    if updated:
+        return updated
+    raise HTTPException(status_code=404, detail="Ticket not found")
+
+@router.post("/tickets/clear")
+async def clear_tickets_endpoint():
+    """Clear all tickets"""
+    store = get_ticket_store()
+    store.clear()
+    return {"success": True}
+
+@router.get("/settings/email")
+async def get_email_setting():
+    """Get the current listening email"""
+    settings = get_settings()
+    return {"email": settings.listening_email}
+
+@router.post("/settings/email")
+async def update_email_setting(data: dict):
+    """Update the listening email (in-memory for this demo)"""
+    new_email = data.get("email")
+    if not new_email:
+         raise HTTPException(status_code=400, detail="Email is required")
+    settings = get_settings()
+    settings.listening_email = new_email
+    return {"email": settings.listening_email}
+
+@router.post("/webhook/email")
+async def email_webhook(payload: dict):
+    """
+    Webhook endpoint to receive emails.
+    Expected payload: {"sender": str, "subject": str, "body": str}
+    """
+    sender = payload.get("sender", "Unknown Sender")
+    subject = payload.get("subject", "No Subject")
+    body = payload.get("body", "")
+    
+    if not body:
+         raise HTTPException(status_code=400, detail="Email body is required")
+
+    # Reuse extraction logic from process_ticket but simplified for initial ingest
+    llm = get_llm_provider()
+    extraction_prompt = f"""Extract context from this SAV ticket email. Output pure JSON format (NO backticks).
+    If an entity like 'vin' is not found, use null or an empty string.
+    Message: '{body}'
+    JSON SCHEMA:
+    {{
+        "issue_summary": "Short 1 sentence summary", 
+        "urgency": "low/medium/high", 
+        "key_entities": {{
+            "vin": "17-char VIN if present", 
+            "model": "vehicle model", 
+            "mileage": "mileage as number if found",
+            "year": "manufacturing year if found"
+        }}
+    }}"""
+    
+    try:
+        context_str = llm.generate_draft(extraction_prompt)
+        extracted_json = json.loads(context_str)
+    except Exception as e:
+        logger.warning(f"Initial extraction failed: {e}")
+        extracted_json = {"issue_summary": body[:50], "urgency": "medium", "key_entities": {}}
+    
+    key_ents = extracted_json.get("key_entities", {})
+    
+    # Create the ticket in our store
+    store = get_ticket_store()
+    new_ticket = store.add({
+        "customerName": sender,
+        "customer_message": body,
+        "subject": subject,
+        "vin": key_ents.get("vin", ""),
+        "model": key_ents.get("model", ""),
+        "mileage": key_ents.get("mileage", ""),
+        "status": "pending",
+        "language": detect_language(body)
+    })
+    
+    return {"success": True, "ticket": new_ticket}
+
 
 @router.post("/ingest", response_model=IngestDocumentResponse)
 async def ingest_document(file: UploadFile = File(...)):

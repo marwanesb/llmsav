@@ -1,11 +1,8 @@
-/**
- * Simple localStorage-based ticket store for demo purposes.
- * In production, this would be a backend database.
- */
+import { deleteBackendTicket, clearBackendTickets, getBackendTickets, updateBackendTicket } from '../api/client';
 
 const STORAGE_KEY = 'stellantis_tickets';
 
-export function getTickets() {
+export function getLocalTickets() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   } catch {
@@ -13,36 +10,71 @@ export function getTickets() {
   }
 }
 
+/**
+ * Get all tickets (merged from backend and local)
+ */
+export async function getAllTickets() {
+  const local = getLocalTickets();
+  try {
+    const backend = await getBackendTickets();
+    // Merge backend tickets (from email) with local tickets (from form)
+    // De-duplicate by ID if necessary, but backend uses 'email-' prefix
+    const merged = [...backend, ...local].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    return merged;
+  } catch (err) {
+    console.error("Failed to fetch backend tickets:", err);
+    return local;
+  }
+}
+
 export function addTicket(ticket) {
-  const tickets = getTickets();
+  const tickets = getLocalTickets();
   const newTicket = {
     ...ticket,
-    id: `ticket-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     submittedAt: new Date().toISOString(),
-    status: 'pending', // 'pending' | 'processed'
+    status: 'pending',
     aiResult: null,
   };
-  tickets.unshift(newTicket); // newest first
+  tickets.unshift(newTicket);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
   return newTicket;
 }
 
-export function updateTicket(id, updates) {
-  const tickets = getTickets();
-  const idx = tickets.findIndex(t => t.id === id);
-  if (idx !== -1) {
-    tickets[idx] = { ...tickets[idx], ...updates };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-    return tickets[idx];
+/**
+ * Unified update function
+ */
+export async function updateTicket(id, updates) {
+  if (id.startsWith('email-')) {
+    return await updateBackendTicket(id, updates);
+  } else {
+    const tickets = getLocalTickets();
+    const idx = tickets.findIndex(t => t.id === id);
+    if (idx !== -1) {
+      tickets[idx] = { ...tickets[idx], ...updates };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+      return tickets[idx];
+    }
   }
   return null;
 }
 
-export function clearTickets() {
-  localStorage.removeItem(STORAGE_KEY);
+export async function deleteTicket(id) {
+
+  if (id.startsWith('email-')) {
+    await deleteBackendTicket(id);
+  } else {
+    const tickets = getLocalTickets().filter(t => t.id !== id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+  }
 }
 
-export function deleteTicket(id) {
-  const tickets = getTickets().filter(t => t.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+export async function clearAllTickets() {
+  localStorage.removeItem(STORAGE_KEY);
+  try {
+    await clearBackendTickets();
+  } catch (err) {
+    console.error("Failed to clear backend tickets:", err);
+  }
 }
+

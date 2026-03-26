@@ -2,7 +2,7 @@
   import './AdminPage.css';
   import ResultPanel from './ResultPanel';
   import { UrgencyBadge } from './StatusBadge';
-  import { getTickets, updateTicket, clearTickets, addTicket, deleteTicket } from '../store/tickets';
+  import { getAllTickets, updateTicket, addTicket, deleteTicket, clearAllTickets } from '../store/tickets';
   import { processTicket } from '../api/client';
 
   const GENERATION_STEPS = [
@@ -539,40 +539,24 @@
     const [editTicket, setEditTicket] = useState(null);   // ticket to edit
     const [deleteId, setDeleteId] = useState(null);       // ticket id to confirm-delete
 
-    const loadTickets = useCallback(() => {
-      let stored = getTickets();
-
-      // Migration: ensure seed tickets have languages if they are old
-      let changed = false;
-      const migrated = stored.map(t => {
-        const seed = SEED_TICKETS.find(s => s.id === t.id);
-        if (seed) {
-          // Sync message and language for seeds to ensure localized versions are used
-          if (t.customer_message !== seed.customer_message || t.language !== seed.language) {
-            changed = true;
-            return { ...t, customer_message: seed.customer_message, language: seed.language };
-          }
-        }
-        return t;
-      });
-
-      const storedIds = new Set(migrated.map(t => t.id));
-      const seedsToAdd = SEED_TICKETS.filter(s => !storedIds.has(s.id));
-
-      if (seedsToAdd.length > 0 || changed) {
-        const merged = [...migrated, ...seedsToAdd].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
-        localStorage.setItem('stellantis_tickets', JSON.stringify(merged));
-        setTickets(merged);
-      } else {
-        setTickets(migrated);
+    const loadTickets = useCallback(async () => {
+      try {
+        const all = await getAllTickets();
+        setTickets(all);
+      } catch (err) {
+        console.error("Failed to load tickets:", err);
       }
     }, []);
 
-    // Pause polling while any modal is open to prevent re-renders interfering with user interaction
-    const modalOpen = !!deleteId || !!showCreate || !!editTicket;
+    // Initial load
     useEffect(() => {
       loadTickets();
-      if (modalOpen) return; // skip interval while a modal is open
+    }, [loadTickets]);
+
+    // Polling logic
+    const modalOpen = !!deleteId || !!showCreate || !!editTicket;
+    useEffect(() => {
+      if (modalOpen) return;
       const interval = setInterval(loadTickets, 3000);
       return () => clearInterval(interval);
     }, [loadTickets, modalOpen]);
@@ -580,31 +564,20 @@
     const selectedTicket = tickets.find(t => t.id === selectedId);
 
     const filteredTickets = tickets.filter(t => {
-      // Status filter
       if (filter === 'pending' && t.status !== 'pending') return false;
       if (filter === 'processed' && t.status !== 'processed') return false;
-
-      // Date filter
       if (dateFilter) {
         try {
           const ticketDate = new Date(t.submittedAt).toISOString().split('T')[0];
           if (ticketDate !== dateFilter) return false;
-        } catch (e) {
-          console.error("Date parsing error:", e);
-          return false;
-        }
+        } catch (e) { return false; }
       }
-
-      // Language filter — use AI detected language first, then ticket.language, then message heuristic
       if (langFilter !== 'all') {
-        // 1. Use AI result detected language if available
         const aiLang = t.aiResult?.detected_language?.slice(0, 2)?.toLowerCase();
-        // 2. Fall back to stored ticket language
         const storedLang = t.language?.toLowerCase();
-        // 3. Last resort: quick heuristic on message text
         const msg = (t.customer_message || '').toLowerCase();
         const heuristicLang = (() => {
-          if (/\b(bonjour|merci|voiture|matin|phare|code|tableau|bord|kilom)\b/.test(msg)) return 'fr';
+          if (/\b(bonjour|merci|voiture|phare|code|tableau|bord|kilom)\b/.test(msg)) return 'fr';
           if (/\b(buongiorno|grazie|auto|mattina|faro|errore|tagliando|aria)\b/.test(msg)) return 'it';
           if (/\b(guten|morgen|danke|auto|fahrzeug|fehler|kilometer|bitte)\b/.test(msg)) return 'de';
           if (/\b(buenos|gracias|coche|mañana|faro|error|kilómetros|hola)\b/.test(msg)) return 'es';
@@ -612,70 +585,61 @@
           if (/\b(hello|morning|battery|headlight|dashboard|mileage|please|won't|start)\b/.test(msg)) return 'en';
           return null;
         })();
-
-        const effectiveLang = aiLang || heuristicLang || storedLang;
-        if (effectiveLang !== langFilter) return false;
+        if ((aiLang || heuristicLang || storedLang) !== langFilter) return false;
       }
-
       return true;
     });
 
-    // ── Create ──
-    function handleCreate(data) {
-      const ticket = addTicket(data);
-      setTickets(getTickets());
-      setSelectedId(ticket.id);
+    const handleCreate = async (data) => {
+      addTicket(data);
+      await loadTickets();
       setShowCreate(false);
-    }
+    };
 
-    // ── Update ──
-    function handleEdit(data) {
-      updateTicket(editTicket.id, { ...data, status: editTicket.status === 'processed' ? 'pending' : editTicket.status, aiResult: editTicket.status === 'processed' ? null : editTicket.aiResult });
-      setTickets(getTickets());
+    const handleEdit = async (data) => {
+      await updateTicket(editTicket.id, { 
+        ...data, 
+        status: editTicket.status === 'processed' ? 'pending' : editTicket.status, 
+        aiResult: editTicket.status === 'processed' ? null : editTicket.aiResult 
+      });
+      await loadTickets();
       setEditTicket(null);
-    }
+    };
 
-    // ── Delete (single) ──
-    function handleDelete() {
-      deleteTicket(deleteId);
-      setTickets(getTickets());
+    const handleDelete = async () => {
+      await deleteTicket(deleteId);
+      await loadTickets();
       if (selectedId === deleteId) setSelectedId(null);
       setDeleteId(null);
-    }
+    };
 
-    // ── Delete All ──
-    function handleClearAll() {
-      clearTickets();
+    const handleClearAll = async () => {
+      await clearAllTickets();
       setTickets([]);
       setSelectedId(null);
-    }
+    };
 
-    // ── Generate AI ──
-    async function handleGenerateResponse(ticket) {
+    const handleGenerateResponse = async (ticket) => {
       setGeneratingId(ticket.id);
       try {
-        const payload = { customer_message: ticket.customer_message };
-        if (ticket.vin) payload.vin = ticket.vin;
-        if (ticket.model) payload.model = ticket.model;
-        if (ticket.mileage) payload.mileage = ticket.mileage;
-        if (ticket.language_override) payload.language_override = ticket.language_override;
-
+        const payload = { customer_message: ticket.customer_message, vin: ticket.vin, model: ticket.model, mileage: ticket.mileage };
         const result = await processTicket(payload);
         const detectedLang = result.detected_language || 'en';
-        updateTicket(ticket.id, {
+        await updateTicket(ticket.id, {
           status: 'processed',
           aiResult: result,
           language: detectedLang
         });
-        setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'processed', aiResult: result, language: detectedLang } : t));
+        await loadTickets();
       } catch (err) {
         const errorMsg = err?.response?.data?.detail || err?.message || 'API error';
-        updateTicket(ticket.id, { status: 'error', errorMsg });
-        setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'error', errorMsg } : t));
+        await updateTicket(ticket.id, { status: 'error', errorMsg });
+        await loadTickets();
       } finally {
         setGeneratingId(null);
       }
-    }
+    };
+
 
     const pendingCount = tickets.filter(t => t.status === 'pending').length;
 
@@ -684,6 +648,7 @@
         {/* Modals */}
         {showCreate && <TicketModal onSave={handleCreate} onClose={() => setShowCreate(false)} />}
         {editTicket && <TicketModal initial={editTicket} onSave={handleEdit} onClose={() => setEditTicket(null)} />}
+
         {deleteId && (
           <ConfirmModal
             message="Delete this ticket? This cannot be undone."
