@@ -1,1 +1,51 @@
-[]
+[
+  {
+    "id": "email-e526ad76",
+    "submittedAt": "2026-03-27T11:36:40.103820",
+    "customerName": "ahmed.benali@hotmail.com",
+    "customer_message": "Salam, my Fiat 500 2023 air conditioning stopped working last week. The fan blows but no cold air comes out. VIN: ZFABF1JA8P4098765. Around 12,000 km on the odometer.",
+    "subject": "Fiat 500 \u2013 Air conditioning not working",
+    "vin": "ZFABF1JA8P4098765",
+    "model": "Fiat 500",
+    "mileage": "12000",
+    "status": "pending",
+    "language": "en",
+    "forwarded": true
+  },
+  {
+    "id": "email-f876c3c6",
+    "submittedAt": "2026-03-27T11:36:24.390102",
+    "customerName": "claire.dupont@orange.fr",
+    "customer_message": "Bonjour, le voyant moteur de mon Citro\u00ebn C5 Aircross 2020 s'est allum\u00e9 hier soir sans raison apparente. La voiture fonctionne normalement. VIN: VF7ACWJZXML456789. Kilom\u00e9trage : 68 200 km.",
+    "subject": "Voyant moteur allum\u00e9 \u2013 Citro\u00ebn C5 Aircross",
+    "vin": "VF7ACWJZXML456789",
+    "model": "Citro\u00ebn C5 Aircross",
+    "mileage": "68200",
+    "status": "pending",
+    "language": "fr"
+  },
+  {
+    "id": "email-85992554",
+    "submittedAt": "2026-03-27T11:36:16.899228",
+    "customerName": "marco.rossi@yahoo.it",
+    "customer_message": "Buongiorno, la mia Maserati Levante 2021 ha un problema con i freni. Il pedale scende quasi fino al pavimento. VIN: ZAM57XSA5M1305412. Percorrenza: 52.000 km.",
+    "subject": "Problema freni \u2013 Maserati Levante",
+    "vin": "ZAM57XSA5M1305412",
+    "model": "Maserati Levante",
+    "mileage": "52.000",
+    "status": "pending",
+    "language": "es"
+  },
+  {
+    "id": "email-3fa8a627",
+    "submittedAt": "2026-03-27T11:36:08.969469",
+    "customerName": "oussama.echouiyab11@gmail.com",
+    "customer_message": "Hello, my 2022 Peugeot 208 has not started this morning. The battery is fine. VIN: VF3CCHMZ6LT123456. Mileage is around 34,500 km. Please help.",
+    "subject": "Peugeot 208 won't start",
+    "vin": "VF3CCHMZ6LT123456",
+    "model": "2022 Peugeot 208",
+    "mileage": "34500",
+    "status": "pending",
+    "language": "en"
+  }
+]
