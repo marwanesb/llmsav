@@ -1,6 +1,3 @@
-ibqy wlph xbtr txoj
-
-
 # 🚗 Agent — SAV Stellantis 
 
 ------------------------------------------------
