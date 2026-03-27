@@ -212,6 +212,7 @@ const EXAMPLE_EMAILS = [
   },
 ];
 
+
 // ── Sidebar Info Card ─────────────────────────────────────────────────────────
 function InfoCard() {
   // sentIds persisted so "Sent" state survives page reload
@@ -232,27 +233,6 @@ function InfoCard() {
 
   return (
     <div className="info-sidebar">
-
-      {/* What to include */}
-      <div className="info-block">
-        <h3 className="info-block-title">What to include</h3>
-        <ul className="info-list">
-          {[
-            'Your VIN (17-character code on dashboard/door frame)',
-            'Vehicle model, year, and approximate mileage',
-            'A clear description of the problem',
-            'When the issue first appeared',
-            'Any error codes displayed on the instrument panel',
-          ].map(item => (
-            <li key={item} className="info-list-item">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#002F6C" strokeWidth="2.5" style={{ flexShrink: 0, marginTop: 2 }}>
-                <polyline points="20,6 9,17 4,12" />
-              </svg>
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
 
       {/* Live inbox mini-feed */}
       <div className="info-block info-block--inbox">
@@ -291,6 +271,27 @@ function InfoCard() {
           </ul>
         )}
       </div>
+      {/* What to include */}
+      <div className="info-block">
+        <h3 className="info-block-title">What to include</h3>
+        <ul className="info-list">
+          {[
+            'Your VIN (17-character code on dashboard/door frame)',
+            'Vehicle model, year, and approximate mileage',
+            'A clear description of the problem',
+            'When the issue first appeared',
+            'Any error codes displayed on the instrument panel',
+          ].map(item => (
+            <li key={item} className="info-list-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#002F6C" strokeWidth="2.5" style={{ flexShrink: 0, marginTop: 2 }}>
+                <polyline points="20,6 9,17 4,12" />
+              </svg>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+
 
       {/* Emergency */}
       <div className="info-block info-block--green">
