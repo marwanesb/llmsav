@@ -1575,3 +1575,68 @@
   50% { opacity: 1; }
   100% { opacity: 0.7; }
 }
+
+/* --- Email Subject & Attachments Premium Styling --- */
+.email-subject-line {
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.subject-label {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 8px;
+}
+
+.message-content {
+  margin-bottom: 24px;
+}
+
+.email-attachments-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.attachment-item {
+  width: 180px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 6px;
+  transition: all 0.2s;
+}
+
+.attachment-item:hover {
+  border-color: #002F6C;
+  background: #f1f5f9;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.attachment-img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.attachment-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

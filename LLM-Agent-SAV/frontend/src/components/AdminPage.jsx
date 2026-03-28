@@ -244,53 +244,18 @@
   }
 
   function timeAgo(isoString) {
-    const diff = Math.floor((Date.now() - new Date(isoString)) / 1000);
-    if (diff < 60) return `${diff}s ago`;
+    if (!isoString) return 'just now';
+    const now = new Date();
+    const past = new Date(isoString);
+    let diff = Math.floor((now - past) / 1000);
+    
+    if (diff < 0) diff = 0; // Handle clock skew or local-vs-utc if browser is off
+    if (diff < 60) return `Just now`;
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
   }
 
-  const SEED_TICKETS = [
-    {
-      id: 'seed-1',
-      customer_message: "Bonjour, mon SUV de 2022 ne démarre pas ce matin. La batterie semble aller bien puisque les phares fonctionnent. Aucun code d'erreur au tableau de bord. VIN: ABC123DEF4567890, kilométrage environ 35 000 km. Merci pour votre aide.",
-      vin: 'ABC123DEF4567890',
-      model: 'SUV Model X',
-      mileage: 35000,
-      customerName: 'Jean-Paul Moreau',
-      submittedAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-      status: 'pending',
-      language: 'fr',
-      aiResult: null,
-    },
-    {
-      id: 'seed-2',
-      customer_message: "My 2021 Sedan (VIN GHI987JKL6543210) shows transmission error code P0730. It has 52,000 miles and is still under warranty. The vehicle is not driveable. Please prioritise.",
-      vin: 'GHI987JKL6543210',
-      model: 'Generic Sedan',
-      mileage: 52000,
-      customerName: 'Sarah Williams',
-      submittedAt: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
-      status: 'pending',
-      language: 'en',
-      aiResult: null,
-    },
-    {
-      id: 'seed-3',
-      customer_message: "Buongiorno, ho una city car del 2019 (VIN MNO456PQR7890123, 28.000 km). L'aria condizionata ha smesso di funzionare la scorsa settimana — la ventola gira ma esce solo aria calda. Il problema è iniziato dopo un tagliando.",
-      vin: 'MNO456PQR7890123',
-      model: 'City Car',
-      mileage: 28000,
-      customerName: 'Marco Rossi',
-      submittedAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
-      status: 'pending',
-      language: 'it',
-      aiResult: null,
-    },
-  ];
-
-  // ─── Message parser: extract VIN, model, mileage from free text ──────────────
   const VEHICLE_BRANDS = [
     'Toyota', 'Volkswagen', 'Ford', 'Honda', 'Hyundai', 'Nissan', 'Chevrolet', 'Kia',
     'Mercedes-Benz', 'BMW', 'Audi', 'Tesla', 'Renault', 'Peugeot', 'Fiat', 'Jeep',
@@ -847,9 +812,39 @@
 
                 {/* Email body */}
                 <div className="email-body">
-                  {selectedTicket.customer_message.split('\n').map((line, i) => (
-                    <p key={i}>{line || <br />}</p>
-                  ))}
+                  {selectedTicket.subject && (
+                    <div className="email-subject-line">
+                      <span className="subject-label">Subject:</span> {selectedTicket.subject}
+                    </div>
+                  )}
+                  <div className="message-content">
+                    {selectedTicket.customer_message.split('\n').map((line, i) => (
+                      <p key={i}>{line || <br />}</p>
+                    ))}
+                  </div>
+
+                  {/* Attachment Images */}
+                  {selectedTicket.attachments && selectedTicket.attachments.length > 0 && (
+                    <div className="email-attachments-gallery">
+                      {selectedTicket.attachments.map((att, idx) => {
+                        const isImage = (att.mime_type && att.mime_type.startsWith('image/')) || 
+                                        (att.filename && /\.(jpg|jpeg|png|gif|webp)$/i.test(att.filename));
+                        if (!isImage && !att.data?.startsWith('data:image')) return null;
+                        
+                        return (
+                          <div key={idx} className="attachment-item">
+                            <img 
+                              src={att.data || `http://localhost:8000${att.path || att.url || ''}`} 
+                              alt={att.filename || 'Attachment'} 
+                              className="attachment-img"
+                              onClick={() => window.open(att.data || `http://localhost:8000${att.path || att.url || ''}`, '_blank')}
+                            />
+                            <div className="attachment-name">{att.filename}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Generate button or result */}

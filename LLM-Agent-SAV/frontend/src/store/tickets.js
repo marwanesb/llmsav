@@ -45,9 +45,7 @@ export function addTicket(ticket) {
  * Unified update function
  */
 export async function updateTicket(id, updates) {
-  if (id.startsWith('email-')) {
-    return await updateBackendTicket(id, updates);
-  } else {
+  if (id.startsWith('local-')) {
     const tickets = getLocalTickets();
     const idx = tickets.findIndex(t => t.id === id);
     if (idx !== -1) {
@@ -55,17 +53,18 @@ export async function updateTicket(id, updates) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
       return tickets[idx];
     }
+    return null;
+  } else {
+    return await updateBackendTicket(id, updates);
   }
-  return null;
 }
 
 export async function deleteTicket(id) {
-
-  if (id.startsWith('email-')) {
-    await deleteBackendTicket(id);
-  } else {
+  if (id.startsWith('local-')) {
     const tickets = getLocalTickets().filter(t => t.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+  } else {
+    await deleteBackendTicket(id);
   }
 }
 

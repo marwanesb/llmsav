@@ -13,11 +13,7 @@ import time
 import uuid
 from datetime import datetime
 from typing import Optional
-from google import genai
-
-
-def get_gemini_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
+from app.services.llm.provider import get_llm_provider
 
 
 # ── Labels des champs manquants (Agent 4) ─────────────────────────────────────
@@ -148,7 +144,6 @@ def _save_to_history(entry: dict) -> None:
 
 # ── Agent principal ────────────────────────────────────────────────────────────
 def run_agent_followup(
-    api_key: str,
     agent_1_output: dict,
     agent_2_output: dict,
     agent_4_output: dict,
@@ -309,24 +304,18 @@ Retourner UNIQUEMENT ce JSON brut (pas de markdown, pas de balises) :
   "resume_relance": "..."
 }}"""
 
-    # ── 6. Appel Gemini (ou Fallback Local) ───────────────────────────────────
-    if not api_key:
-        print("[Agent7] No API Key provided. Using local fallback.")
-        return local_relance_fallback(langue, num_dossier, missing_fields_raw, missing_labeled, contexte_connu, agent_4_output)
-
+    # ── 6. Appel Ollama (ou Fallback Local) ───────────────────────────────────
     try:
-        client  = get_gemini_client(api_key)
+        llm = get_llm_provider()
         sys_pmt = SYSTEM_PROMPTS.get(langue, SYSTEM_PROMPTS["FR"])
 
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=f"{sys_pmt}\n\n{user_prompt}",
-        )
-        raw_text = response.text.strip()
+        # Call Ollama using our provider
+        raw_text = llm.generate_draft(f"{sys_pmt}\n\n{user_prompt}")
+        
         email_data = _parse_gemini_response(raw_text)
-        model_used = "gemini-2.5-flash"
+        model_used = "ollama-local"
     except Exception as e:
-        print(f"[Agent7] Gemini call failed: {e}. Falling back to local.")
+        print(f"[Agent7] Ollama call failed: {e}. Falling back to local.")
         return local_relance_fallback(langue, num_dossier, missing_fields_raw, missing_labeled, contexte_connu, agent_4_output)
 
     # Nettoyage final : supprimer caractères parasites en fin de corps

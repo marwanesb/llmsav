@@ -73,7 +73,10 @@ export default function App() {
 
       {/* ─── Main ─── */}
       <main className="app-main">
-        {role === 'user' ? <UserPage /> : <AdminPage />}
+        {role === 'user'
+          ? <UserPage onSwitchRole={() => setRole('admin')} />
+          : <AdminPage onSwitchRole={() => setRole('user')} />
+        }
       </main>
 
       {/* ─── Footer ─── */}
