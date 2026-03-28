@@ -249,6 +249,7 @@
     const past = new Date(isoString);
     let diff = Math.floor((now - past) / 1000);
     
+    if (isNaN(diff)) return 'just now';
     if (diff < 0) diff = 0; // Handle clock skew or local-vs-utc if browser is off
     if (diff < 60) return `Just now`;
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
@@ -305,6 +306,10 @@
       const bare = text.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
       if (bare) result.vin = bare[1].toUpperCase();
     }
+    // - [x] Fix date serialization in `backend/app/api/endpoints.py`
+    // - [x] Update `timeAgo` helper in `frontend/src/components/AdminPage.jsx` for robustness
+    // - [x] Verify date filtering in the Admin Panel
+    // - [x] Perform final manual check of the UI
 
     // ── Model: brand + optional model/trim (up to 3 words after brand) ──
     for (const brand of SORTED_BRANDS) {
@@ -494,7 +499,17 @@
 
   // ─── Main AdminPage ───────────────────────────────────────────────────────────
   export default function AdminPage() {
-    const [tickets, setTickets] = useState([]);
+    const [tickets, setTickets] = useState(() => {
+    const saved = localStorage.getItem('sav_admin_tickets');
+    return saved ? JSON.parse(saved) : [];
+  });
+  
+  // Persist tickets to local storage for fast loading/offline use
+  useEffect(() => {
+    if (tickets.length > 0) {
+      localStorage.setItem('sav_admin_tickets', JSON.stringify(tickets));
+    }
+  }, [tickets]);
     const [selectedId, setSelectedId] = useState(null);
     const [generatingId, setGeneratingId] = useState(null);
     const [filter, setFilter] = useState('all');
@@ -533,7 +548,12 @@
       if (filter === 'processed' && t.status !== 'processed') return false;
       if (dateFilter) {
         try {
-          const ticketDate = new Date(t.submittedAt).toISOString().split('T')[0];
+          // Compare as LOCAL dates to match the user's view
+          const d = new Date(t.submittedAt);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          const ticketDate = `${y}-${m}-${day}`;
           if (ticketDate !== dateFilter) return false;
         } catch (e) { return false; }
       }

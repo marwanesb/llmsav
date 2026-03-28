@@ -39,6 +39,21 @@ function WebhookModal({ initialEmail, onSave, onClose }) { // This component is 
   );
 }
 
+// ─── Help Functions for Dates ───────────────────────────────────────────────
+function timeAgo(isoString) {
+  if (!isoString) return 'just now';
+  const now = new Date();
+  const past = new Date(isoString);
+  let diff = Math.floor((now - past) / 1000);
+  
+  if (isNaN(diff)) return 'just now';
+  if (diff < 0) diff = 0;
+  if (diff < 60) return `Just now`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
 export default function UserPage({ onSwitchRole }) {
   const [showWebhook, setShowWebhook] = useState(false);
   const [webhookEmail, setWebhookEmail] = useState(() => localStorage.getItem('sav_webhook_email') || '');
@@ -79,7 +94,7 @@ export default function UserPage({ onSwitchRole }) {
               const newEmail = {
                 ...data,
                 id: data.id || Date.now().toString(),
-                receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                submittedAt: data.submitted_at || new Date().toISOString(),
                 isNew: true,
                 status: 'idle', // idle, analyzing, success
                 extracted: null
@@ -105,7 +120,7 @@ export default function UserPage({ onSwitchRole }) {
   const handleSelect = (email) => {
     if (selectedEmailId === email.id) return;
     setSelectedEmailId(email.id);
-    
+
     // Auto-complete if already analyzed
     if (email.extracted) {
       setFormData(email.extracted);
@@ -114,7 +129,7 @@ export default function UserPage({ onSwitchRole }) {
       setIsAnalyzed(false);
       setFormData({ vin: '', vehicle_model: '', mileage: '', language: '', category: 'other', has_image: false });
     }
-    
+
     setInbox(prev => prev.map(e => e.id === email.id ? { ...e, isNew: false } : e));
   };
 
@@ -296,45 +311,63 @@ export default function UserPage({ onSwitchRole }) {
 
       {inbox.length > 0 && (
         <div style={{ maxWidth: '1200px', margin: '24px auto 0', padding: '0 28px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '20px', fontWeight: 'bold', margin: 0, color: '#111827', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              📥 Live Email Inbox
+          <div className="inbox-section-header">
+            <h2 className="inbox-header-title">
+              <svg className="inbox-header-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+              Live Service Inbox
             </h2>
-            <button onClick={() => { if (window.confirm('Clear all local inbox emails?')) { setInbox([]); localStorage.removeItem('sav_user_inbox'); setSelectedEmailId(null); } }} style={{ padding: '6px 12px', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>🗑️ Clear Inbox</button>
+            <button className="clear-inbox-btn" onClick={() => { if (window.confirm('Clear all local inbox emails?')) { setInbox([]); localStorage.removeItem('sav_user_inbox'); setSelectedEmailId(null); } }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+              Clear Inbox
+            </button>
           </div>
           <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
             {/* LEFT COLUMN: Email List */}
-            <div style={{ width: '350px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '800px', overflowY: 'auto', paddingRight: '8px' }}>
+            <div className="inbox-list-premium">
               {inbox.map(email => {
                 const isSelected = selectedEmailId === email.id;
                 return (
                   <div
                     key={email.id}
                     onClick={() => handleSelect(email)}
-                    style={{
-                      background: isSelected ? '#f0f4ff' : '#ffffff',
-                      borderRadius: '8px',
-                      border: `1px solid ${isSelected ? '#002F6C' : '#e5e7eb'}`,
-                      padding: '16px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      boxShadow: isSelected ? '0 2px 4px rgba(0,0,0,0.1)' : '0 1px 2px rgba(0,0,0,0.05)'
-                    }}
+                    className={`email-card-premium ${isSelected ? 'email-card-premium--selected' : ''}`}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {email.isNew && <span style={{ background: '#10b981', color: 'white', fontSize: '10px', fontWeight: 'bold', padding: '2px 6px', borderRadius: '4px' }}>NEW</span>}
-                        <span style={{ fontWeight: '600', color: '#111827', fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: email.isNew ? '120px' : '160px' }}>
-                          📧 {email.from.split('<')[0].trim()}
+                    <button
+                      className="card-quick-delete"
+                      onClick={(e) => { e.stopPropagation(); handleIgnore(email.id); }}
+                      title="Delete this request"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                      </svg>
+                    </button>
+                    <div className="card-top-row">
+                      <div className="sender-info">
+                        {email.isNew && <span className="new-badge-refined">New</span>}
+                        <span className="sender-name-premium">
+                          {email.from.split('<')[0].trim()}
                         </span>
                       </div>
-                      <div style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap' }}>🕐 {email.receivedAt}</div>
+                      <div className="received-time-premium">{timeAgo(email.submittedAt)}</div>
                     </div>
-                    <div style={{ fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      📋 {email.subject} {email.attachments && email.attachments.length > 0 && '📎'}
+                    <div className="subject-line-premium">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                      </svg>
+                      {email.subject}
+                      {email.attachments && email.attachments.length > 0 && (
+                        <svg className="attachment-icon-refined" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.59a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                        </svg>
+                      )}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      💬 {email.body ? email.body.substring(0, 50) + '...' : 'No content'}
+                    <div className="body-preview-premium">
+                      {email.body ? email.body.substring(0, 75) + '...' : 'No content preview available'}
                     </div>
                   </div>
                 );
@@ -342,14 +375,16 @@ export default function UserPage({ onSwitchRole }) {
             </div>
 
             {/* RIGHT COLUMN: Email Detail */}
-            <div style={{ flex: 1, background: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '24px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', minHeight: '400px' }}>
+            <div className="detail-view-premium">
               {!selectedEmailId ? (
-                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#6b7280', marginTop: '60px' }}>
-                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                    <polyline points="22,6 12,13 2,6" />
-                  </svg>
-                  <p style={{ marginTop: '16px', fontSize: '16px' }}>Select an email to view details</p>
+                <div className="empty-state-card">
+                  <div className="empty-state-illustration">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 16v-4m0-4h.01" />
+                    </svg>
+                  </div>
+                  <p className="empty-state-text">Select a request from the list to view technical details</p>
                 </div>
               ) : (
                 (() => {
@@ -359,109 +394,132 @@ export default function UserPage({ onSwitchRole }) {
                   return (
                     <div>
                       {/* Header */}
-                      <div style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: '16px', marginBottom: '20px' }}>
-                        <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: '#111827', margin: '0 0 12px 0' }}>{email.subject}</h3>
+                      <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '20px', marginBottom: '24px' }}>
+                        <h3 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a', margin: '0 0 16px 0', letterSpacing: '-0.02em' }}>{email.subject}</h3>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#4b5563' }}>
-                            <div style={{ background: '#e5e7eb', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: '#374151' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ background: 'linear-gradient(135deg, #002F6C, #1e40af)', borderRadius: '10px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#fff', fontSize: '15px' }}>
                               {email.from.charAt(0).toUpperCase()}
                             </div>
-                            <span style={{ fontWeight: 600, color: '#111827' }}>{email.from}</span>
+                            <div>
+                              <div style={{ fontWeight: 700, color: '#1e293b', fontSize: '15px' }}>{email.from.split('<')[0].trim()}</div>
+                              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>{email.from.match(/<(.+)>/)?.[1] || email.from}</div>
+                            </div>
                           </div>
-                          <div style={{ fontSize: '13px', color: '#6b7280' }}>{email.receivedAt}</div>
+                          <div className="received-time-premium" style={{ fontSize: '13px' }}>{timeAgo(email.submittedAt)}</div>
                         </div>
                       </div>
 
                       {email.status === 'success' ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                          <div style={{ color: '#166534', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px', background: '#f0fdf4', padding: '16px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
-                            ✅ Ticket sent to Admin Panel successfully!
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                          <div style={{ color: '#065f46', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px', background: '#ecfdf5', padding: '20px', borderRadius: '12px', border: '1px solid #a7f3d0', fontSize: '15px' }}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            Ticket successfully synchronized with the Admin Panel
                           </div>
-                          <button 
+                          <button
                             onClick={() => {
                               setInbox(prev => prev.map(e => e.id === email.id ? { ...e, status: 'pending' } : e));
-                              setIsAnalyzed(true); 
+                              setIsAnalyzed(true);
                             }}
                             className="resend-premium-btn"
-                            style={{ 
-                              alignSelf: 'flex-start', 
-                              background: 'linear-gradient(135deg, #002F6C 0%, #004da8 100%)', 
-                              color: 'white', 
-                              padding: '12px 24px', 
-                              border: 'none', 
-                              borderRadius: '8px', 
-                              fontWeight: '700', 
-                              cursor: 'pointer', 
-                              fontSize: '14px', 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              gap: '10px',
-                              boxShadow: '0 4px 12px rgba(0, 47, 108, 0.25)',
-                              transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                              marginTop: '8px'
-                            }}
-                            onMouseOver={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-2px)';
-                              e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 47, 108, 0.35)';
-                            }}
-                            onMouseOut={(e) => {
-                              e.currentTarget.style.transform = 'translateY(0)';
-                              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 47, 108, 0.25)';
-                            }}
                           >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M23 4v6h-6M1 20v-6h6" />
                               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                             </svg>
-                            Resend to Admin Panel
+                            Modify and Re-Synchronize
                           </button>
                         </div>
                       ) : (
                         <>
                           {/* Body */}
-                          <div style={{ fontSize: '15px', color: '#374151', whiteSpace: 'pre-wrap', lineHeight: '1.6', marginBottom: '24px', background: '#f9fafb', padding: '16px', borderRadius: '6px', border: '1px solid #f3f4f6' }}>
-                            {email.body || 'No content'}
+                          <div style={{ fontSize: '15px', color: '#334155', whiteSpace: 'pre-wrap', lineHeight: '1.7', marginBottom: '32px', background: '#f8fafc', padding: '24px', borderRadius: '12px', border: '1px solid #f1f5f9', fontWeight: '450' }}>
+                            {email.body || 'Email content is empty.'}
                           </div>
 
-                          {/* Attached Images preview */}
+                          {/* Image Gallery Refined */}
                           {email.attachments && email.attachments.length > 0 && (
-                            <div style={{ marginBottom: '24px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            <div style={{ marginBottom: '32px', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                               {email.attachments.map((att, i) => (
-                                att.data ? <img key={i} src={att.data} alt={att.filename || 'attachment'} style={{ maxWidth: '100%', maxHeight: '300px', borderRadius: '6px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }} /> : null
+                                att.data ? <img key={i} src={att.data} alt={att.filename || 'attachment'} style={{ maxWidth: '100%', maxHeight: '400px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.06)' }} /> : null
                               ))}
                             </div>
                           )}
 
                           {!isAnalyzed ? (
-                            <div style={{ display: 'flex', gap: '12px' }}>
-                              <button onClick={() => handleAnalyze(email)} disabled={analyzeLoading} style={{ background: '#002F6C', color: 'white', padding: '10px 20px', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: analyzeLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px' }}>
-                                {analyzeLoading ? <><span className="spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', borderColor: 'white', borderRightColor: 'transparent' }} /> 🤖 Analyzing...</> : '🤖 Analyze'}
+                            <div style={{ display: 'flex', gap: '14px' }}>
+                              <button
+                                onClick={() => handleAnalyze(email)}
+                                disabled={analyzeLoading}
+                                className="resend-premium-btn"
+                                style={{
+                                  fontSize: '15px',
+                                  padding: '12px 28px',
+                                  height: '48px',
+                                  flex: '1',
+                                  maxWidth: '240px'
+                                }}
+                              >
+                                {analyzeLoading ? (
+                                  <><span className="spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', borderColor: 'white', borderRightColor: 'transparent' }} /> Processing...</>
+                                ) : (
+                                  <>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                      <polyline points="22 4 12 14.01 9 11.01" />
+                                    </svg>
+                                    Technical Analysis
+                                  </>
+                                )}
                               </button>
-                              <button onClick={() => handleIgnore(email.id)} style={{ background: 'white', color: '#ef4444', padding: '10px 20px', border: '1px solid #ef4444', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', fontSize: '15px' }}>
-                                ❌ Ignore
+                              <button
+                                onClick={() => handleIgnore(email.id)}
+                                className="clear-inbox-btn"
+                                style={{
+                                  fontSize: '15px',
+                                  padding: '12px 24px',
+                                  borderRadius: '10px',
+                                  height: '48px',
+                                  borderColor: '#fee2e2',
+                                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.05)'
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                </svg>
+                                Delete Request
                               </button>
                             </div>
                           ) : (
-                            <div style={{ background: '#f0f4ff', padding: '24px', borderRadius: '8px', border: '1px solid #c7d4f0' }}>
-                              <h4 style={{ margin: '0 0 20px 0', color: '#002F6C', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px' }}>
-                                📝 Agent 1 Extracted Details
+                            <div className="extracted-details-card">
+                              <h4 className="details-title-refined">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px', verticalAlign: 'middle' }}>
+                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                  <polyline points="14 2 14 8 20 8" />
+                                  <line x1="16" y1="13" x2="8" y2="13" />
+                                  <line x1="16" y1="17" x2="8" y2="17" />
+                                  <polyline points="10 9 9 9 8 9" />
+                                </svg>
+                                Technical Summary
                               </h4>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
+                              <div className="details-grid-refined">
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>VIN</label>
-                                  <input type="text" value={formData.vin} onChange={e => setFormData({ ...formData, vin: e.target.value })} style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box' }} />
+                                  <label className="form-label-refined">VIN Identifier</label>
+                                  <input type="text" className="form-input-refined" value={formData.vin} onChange={e => setFormData({ ...formData, vin: e.target.value })} placeholder="Enter VIN..." />
                                 </div>
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>Vehicle Model</label>
-                                  <input type="text" value={formData.vehicle_model} onChange={e => setFormData({ ...formData, vehicle_model: e.target.value })} style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box' }} />
+                                  <label className="form-label-refined">Vehicle Model</label>
+                                  <input type="text" className="form-input-refined" value={formData.vehicle_model} onChange={e => setFormData({ ...formData, vehicle_model: e.target.value })} placeholder="e.g. Peugeot 208" />
                                 </div>
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>Mileage (km)</label>
-                                  <input type="number" value={formData.mileage} onChange={e => setFormData({ ...formData, mileage: e.target.value })} style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box' }} />
+                                  <label className="form-label-refined">Mileage (km)</label>
+                                  <input type="number" className="form-input-refined" value={formData.mileage} onChange={e => setFormData({ ...formData, mileage: e.target.value })} placeholder="e.g. 45000" />
                                 </div>
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>Response Language</label>
-                                  <select value={formData.language} onChange={e => setFormData({ ...formData, language: e.target.value })} style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box', background: 'white' }}>
+                                  <label className="form-label-refined">Support Language</label>
+                                  <select className="form-input-refined" value={formData.language} onChange={e => setFormData({ ...formData, language: e.target.value })}>
                                     <option value="">Auto-detect</option>
                                     <option value="fr">French</option>
                                     <option value="en">English</option>
@@ -472,88 +530,49 @@ export default function UserPage({ onSwitchRole }) {
                                   </select>
                                 </div>
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>Category</label>
-                                  <select value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box', background: 'white' }}>
-                                    <option value="other">Other</option>
-                                    <option value="warranty">Warranty</option>
-                                    <option value="breakdown">Breakdown</option>
-                                    <option value="maintenance">Maintenance</option>
-                                    <option value="recall">Recall</option>
-                                    <option value="billing">Billing</option>
-                                    <option value="software">Software</option>
+                                  <label className="form-label-refined">Case Category</label>
+                                  <select className="form-input-refined" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })}>
+                                    <option value="other">General Inquiry</option>
+                                    <option value="warranty">Warranty Claim</option>
+                                    <option value="breakdown">Roadside Assistance</option>
+                                    <option value="maintenance">Maintenance/Service</option>
+                                    <option value="recall">Safety Recall</option>
+                                    <option value="billing">Billing/Accounts</option>
+                                    <option value="software">Connectivity/Software</option>
                                   </select>
                                 </div>
                                 <div>
-                                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', color: '#374151' }}>Image Detected</label>
-                                  <div style={{ padding: '10px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', color: formData.has_image ? '#10b981' : '#6b7280', fontWeight: 'bold', fontSize: '14px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    {formData.has_image ? '🖼️ Yes' : '❌ No'}
+                                  <label className="form-label-refined">Document Evidence</label>
+                                  <div className="form-input-refined" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: formData.has_image ? '#f0fdf4' : '#f8fafc', color: formData.has_image ? '#10b981' : '#94a3b8' }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                      {formData.has_image ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+                                    </svg>
+                                    {formData.has_image ? 'Evidence detected' : 'No documentation'}
                                   </div>
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', borderTop: '1px solid #c7d4f0', paddingTop: '20px' }}>
-                                <button 
-                                  onClick={() => { setIsAnalyzed(false); }} 
-                                  style={{ 
-                                    background: 'white', 
-                                    color: '#374151', 
-                                    padding: '10px 24px', 
-                                    border: '1.5px solid #d1d5db', 
-                                    borderRadius: '8px', 
-                                    fontWeight: '600', 
-                                    cursor: 'pointer', 
-                                    fontSize: '15px',
-                                    transition: 'all 0.2s'
-                                  }}
-                                  onMouseOver={(e) => {
-                                    e.currentTarget.style.borderColor = '#9ca3af';
-                                    e.currentTarget.style.background = '#f9fafb';
-                                  }}
-                                  onMouseOut={(e) => {
-                                    e.currentTarget.style.borderColor = '#d1d5db';
-                                    e.currentTarget.style.background = 'white';
-                                  }}
+                              <div style={{ display: 'flex', gap: '14px', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '28px' }}>
+                                <button
+                                  onClick={() => { setIsAnalyzed(false); }}
+                                  className="clear-inbox-btn"
+                                  style={{ fontSize: '14px', padding: '10px 20px', border: '1px solid #e2e8f0', color: '#64748b' }}
                                 >
                                   Cancel
                                 </button>
-                                <button 
-                                  onClick={() => handleSubmitEmail(email)} 
-                                  disabled={submitLoading} 
-                                  style={{ 
-                                    background: submitLoading ? '#6b7280' : 'linear-gradient(135deg, #166534 0%, #1a8344 100%)', 
-                                    color: 'white', 
-                                    padding: '12px 28px', 
-                                    border: 'none', 
-                                    borderRadius: '9px', 
-                                    fontWeight: '700', 
-                                    cursor: submitLoading ? 'not-allowed' : 'pointer', 
-                                    display: 'flex', 
-                                    alignItems: 'center', 
-                                    gap: '10px', 
-                                    fontSize: '15px',
-                                    boxShadow: submitLoading ? 'none' : '0 4px 12px rgba(22, 101, 52, 0.25)',
-                                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-                                  }}
-                                  onMouseOver={(e) => {
-                                    if (!submitLoading) {
-                                      e.currentTarget.style.transform = 'translateY(-2px)';
-                                      e.currentTarget.style.boxShadow = '0 6px 16px rgba(22, 101, 52, 0.35)';
-                                    }
-                                  }}
-                                  onMouseOut={(e) => {
-                                    if (!submitLoading) {
-                                      e.currentTarget.style.transform = 'translateY(0)';
-                                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(22, 101, 52, 0.25)';
-                                    }
-                                  }}
+                                <button
+                                  onClick={() => handleSubmitEmail(email)}
+                                  disabled={submitLoading}
+                                  className="resend-premium-btn"
+                                  style={{ background: submitLoading ? '#94a3b8' : 'linear-gradient(135deg, #059669 0%, #10b981 100%)', boxShadow: submitLoading ? 'none' : '0 4px 12px rgba(5, 150, 105, 0.2)' }}
                                 >
                                   {submitLoading ? (
-                                    <><span className="spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', borderColor: 'white', borderRightColor: 'transparent' }} /> Submitting...</>
+                                    <><span className="spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', borderColor: 'white', borderRightColor: 'transparent' }} /> Sending...</>
                                   ) : (
                                     <>
-                                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                        <polyline points="20 6 9 17 4 12" />
+                                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
                                       </svg>
-                                      Submit to Admin
+                                      Submit to Agent Panel
                                     </>
                                   )}
                                 </button>

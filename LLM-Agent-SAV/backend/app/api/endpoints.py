@@ -6,7 +6,7 @@ import json
 import uuid
 import imaplib
 import email as email_lib
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, WebSocket, WebSocketDisconnect
@@ -90,6 +90,16 @@ def get_latest_email():
             if payload:
                 body = payload.decode("utf-8", errors="replace")
 
+        date_str = msg.get("Date")
+        submitted_at = datetime.now(timezone.utc).isoformat()
+        if date_str:
+            try:
+                from email.utils import parsedate_to_datetime
+                dt = parsedate_to_datetime(date_str)
+                submitted_at = dt.isoformat()
+            except:
+                pass
+
         mail.logout()
 
         return {
@@ -98,6 +108,7 @@ def get_latest_email():
             "from": msg.get("From"),
             "subject": msg.get("Subject"),
             "body": body,
+            "submitted_at": submitted_at,
             "attachments": attachments
         }
     except Exception as e:
@@ -251,7 +262,7 @@ def get_all_tickets(db: Session = Depends(get_db)):
             "subject": entities.get("subject", "Support Request"),
             "customer_message": customer_msg,
             "status": t.status or "pending",
-            "submittedAt": (t.created_at.isoformat() + "Z") if t.created_at else (datetime.utcnow().isoformat() + "Z"),
+            "submittedAt": (t.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")) if t.created_at else (datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")),
             "vin": t.vin or entities.get("vin", ""),
             "model": entities.get("model", ""),
             "mileage": entities.get("mileage", ""),
