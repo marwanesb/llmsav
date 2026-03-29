@@ -10,20 +10,42 @@ export function getLocalTickets() {
   }
 }
 
+const CACHE_KEY = 'sav_cached_tickets';
+
 /**
- * Get all tickets (merged from backend and local)
+ * Get all tickets (merged from backend and local cache)
  */
-export async function getAllTickets() {
-  const local = getLocalTickets();
+export async function getAllTickets(dateFilter = null) {
+  const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
   try {
     const backend = await getBackendTickets();
-    // Merge backend tickets (from email) with local tickets (from form)
-    // De-duplicate by ID if necessary, but backend uses 'email-' prefix
-    const merged = [...backend, ...local].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    // Use backend tickets as the primary source, keeping local-only ones if any
+    const localOnly = cached.filter(t => t.id.startsWith('local-'));
+    let merged = [...backend, ...localOnly].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    
+    if (dateFilter) {
+      merged = merged.filter(t => {
+        try {
+          // Compare as LOCAL dates to match the user's view exactly
+          const d = new Date(t.submittedAt);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          const ticketDate = `${y}-${m}-${day}`;
+          return ticketDate === dateFilter;
+        } catch (e) { return false; }
+      });
+    }
+
+    // Update the cache with the latest synced data
+    if (merged.length > 0) {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
+    }
     return merged;
   } catch (err) {
     console.error("Failed to fetch backend tickets:", err);
-    return local;
+    // Return the full cached list on failure (backend down)
+    return cached;
   }
 }
 

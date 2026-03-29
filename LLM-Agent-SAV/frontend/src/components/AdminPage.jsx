@@ -500,16 +500,9 @@
   // ─── Main AdminPage ───────────────────────────────────────────────────────────
   export default function AdminPage() {
     const [tickets, setTickets] = useState(() => {
-    const saved = localStorage.getItem('sav_admin_tickets');
-    return saved ? JSON.parse(saved) : [];
+    // Initial populate from store's cache
+    return JSON.parse(localStorage.getItem('sav_cached_tickets') || '[]');
   });
-  
-  // Persist tickets to local storage for fast loading/offline use
-  useEffect(() => {
-    if (tickets.length > 0) {
-      localStorage.setItem('sav_admin_tickets', JSON.stringify(tickets));
-    }
-  }, [tickets]);
     const [selectedId, setSelectedId] = useState(null);
     const [generatingId, setGeneratingId] = useState(null);
     const [filter, setFilter] = useState('all');
@@ -521,12 +514,12 @@
 
     const loadTickets = useCallback(async () => {
       try {
-        const all = await getAllTickets();
+        const all = await getAllTickets(dateFilter);
         setTickets(all);
       } catch (err) {
         console.error("Failed to load tickets:", err);
       }
-    }, []);
+    }, [dateFilter]);
 
     // Initial load
     useEffect(() => {
@@ -546,17 +539,6 @@
     const filteredTickets = tickets.filter(t => {
       if (filter === 'pending' && t.status !== 'pending') return false;
       if (filter === 'processed' && t.status !== 'processed') return false;
-      if (dateFilter) {
-        try {
-          // Compare as LOCAL dates to match the user's view
-          const d = new Date(t.submittedAt);
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          const ticketDate = `${y}-${m}-${day}`;
-          if (ticketDate !== dateFilter) return false;
-        } catch (e) { return false; }
-      }
       if (langFilter !== 'all') {
         const aiLang = t.aiResult?.detected_language?.slice(0, 2)?.toLowerCase();
         const storedLang = t.language?.toLowerCase();
