@@ -11,11 +11,30 @@ export function getLocalTickets() {
 }
 
 const CACHE_KEY = 'sav_cached_tickets';
+const OLD_STORAGE_KEY = 'stellantis_tickets';
 
 /**
  * Get all tickets (merged from backend and local cache)
  */
 export async function getAllTickets(dateFilter = null) {
+  // 1. One-time Migration from old storage key
+  const oldDataStr = localStorage.getItem(OLD_STORAGE_KEY);
+  if (oldDataStr) {
+    try {
+      const oldData = JSON.parse(oldDataStr);
+      const currentCache = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+      // Merge old data into current cache, avoiding duplicates by ID
+      const mergedCache = [...currentCache];
+      oldData.forEach(oldItem => {
+         if (!mergedCache.some(c => c.id === oldItem.id)) {
+           mergedCache.push(oldItem);
+         }
+      });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(mergedCache));
+      localStorage.removeItem(OLD_STORAGE_KEY); // Migration complete
+    } catch (e) { console.error("Migration failed:", e); }
+  }
+
   const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
   try {
     const backend = await getBackendTickets();

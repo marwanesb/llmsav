@@ -539,6 +539,7 @@
     const filteredTickets = tickets.filter(t => {
       if (filter === 'pending' && t.status !== 'pending') return false;
       if (filter === 'processed' && t.status !== 'processed') return false;
+      
       if (langFilter !== 'all') {
         const aiLang = t.aiResult?.detected_language?.slice(0, 2)?.toLowerCase();
         const storedLang = t.language?.toLowerCase();
@@ -564,10 +565,11 @@
     };
 
     const handleEdit = async (data) => {
+      const msgChanged = data.customer_message !== editTicket.customer_message;
       await updateTicket(editTicket.id, { 
         ...data, 
-        status: editTicket.status === 'processed' ? 'pending' : editTicket.status, 
-        aiResult: editTicket.status === 'processed' ? null : editTicket.aiResult 
+        status: msgChanged ? 'pending' : editTicket.status, 
+        aiResult: msgChanged ? null : editTicket.aiResult 
       });
       await loadTickets();
       setEditTicket(null);
