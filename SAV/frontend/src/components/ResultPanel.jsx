@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './ResultPanel.css';
 import KPICards from './KPICards';
 import { UrgencyBadge, MatchBadge, ModeBadge } from './StatusBadge';
@@ -239,6 +239,10 @@ function RelancePanel({ agent7_result }) {
 
 export default function ResultPanel({ result, error, onRegenerate }) {
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [result]);
 
   if (error) {
     return (

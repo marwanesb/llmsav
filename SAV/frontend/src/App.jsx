@@ -30,7 +30,7 @@ export default function App() {
           {/* Brand */}
           <div className="header-brand">
             <div className="brand-text">
-              <span className="brand-name">SAV Agent</span>
+              <span className="brand-name">Service ISTM</span>
             </div>
           </div>
 

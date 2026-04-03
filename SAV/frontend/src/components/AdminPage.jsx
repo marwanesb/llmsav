@@ -576,16 +576,31 @@
     };
 
     const handleDelete = async () => {
-      await deleteTicket(deleteId);
-      await loadTickets();
-      if (selectedId === deleteId) setSelectedId(null);
-      setDeleteId(null);
+      if (!deleteId) return;
+      try {
+        await deleteTicket(deleteId);
+        // Optimistic UI update or reload
+        setTickets(prev => prev.filter(t => t.id !== deleteId));
+        if (selectedId === deleteId) setSelectedId(null);
+        setDeleteId(null);
+        await loadTickets(); // Sync with backend
+      } catch (err) {
+        console.error("Delete failed:", err);
+        alert("Failed to delete ticket. Please try again.");
+        setDeleteId(null);
+      }
     };
 
     const handleClearAll = async () => {
-      await clearAllTickets();
-      setTickets([]);
-      setSelectedId(null);
+      try {
+        await clearAllTickets();
+        setTickets([]);
+        setSelectedId(null);
+        await loadTickets(); // Verify it's actually empty
+      } catch (err) {
+        console.error("Clear all failed:", err);
+        alert("Failed to clear tickets. Please try again.");
+      }
     };
 
     const handleGenerateResponse = async (ticket) => {
