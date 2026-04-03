@@ -17,7 +17,7 @@ def fetch_and_process_emails(loop):
     """Connects to IMAP, fetches unread emails, and sends them via WS."""
     EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
     EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
-    IMAP_SERVER = os.getenv("IMAP_SERVER", "imap.gmail.com")
+    IMAP_SERVER = os.getenv("IMAP_HOST", "imap.zoho.com")
     IMAP_PORT = int(os.getenv("IMAP_PORT", 993))
 
     if not EMAIL_ADDRESS or not EMAIL_PASSWORD:

@@ -3,7 +3,7 @@ import './UserPage.css';
 
 // ─── Webhook Config Modal ─────────────────────────────────────────────────────
 function WebhookModal({ initialEmail, onSave, onClose }) {
-    const [email, setEmail] = useState(initialEmail || 'jaouadboulanour@gmail.com');
+    const [email, setEmail] = useState(initialEmail || '');
 
     function handleSave(e) {
         e.preventDefault();
@@ -25,7 +25,7 @@ function WebhookModal({ initialEmail, onSave, onClose }) {
                             type="email"
                             value={email}
                             onChange={e => setEmail(e.target.value)}
-                            placeholder="e.g. jaouadboulanour@gmail.com"
+                            placeholder="e.g. support@example.com"
                             style={{ width: '100%', padding: '10px', border: '1px solid #d1d5db', borderRadius: '6px', boxSizing: 'border-box', fontSize: '14px' }}
                         />
                     </div>

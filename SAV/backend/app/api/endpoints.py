@@ -9,6 +9,9 @@ import email as email_lib
 from datetime import datetime, timezone
 from typing import Any, Optional
 from pydantic import BaseModel
+from dotenv import load_dotenv
+
+load_dotenv()
 from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, WebSocket, WebSocketDisconnect
 
 from app.schemas.domain import (
@@ -39,10 +42,10 @@ logger = logging.getLogger(__name__)
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Gmail credentials
-
-EMAIL_ADDRESS = "jaouadboulanour@gmail.com"
-EMAIL_PASSWORD = "xjsthrtqofgativr"  # Use a Gmail App Password, not your real password
+EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
+EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
+IMAP_HOST = os.getenv("IMAP_HOST", "imap.zoho.com")
+IMAP_PORT = int(os.getenv("IMAP_PORT", "993"))
 
 
 
@@ -53,7 +56,7 @@ class ExtendedProcessRequest(ProcessRequest):
 @router.get("/latest-email")
 def get_latest_email():
     try:
-        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+        mail = imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT)
         mail.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
         mail.select("inbox")
 
@@ -112,7 +115,7 @@ def get_latest_email():
             "attachments": attachments
         }
     except Exception as e:
-        logger.error(f"Gmail IMAP error: {e}")
+        logger.error(f"IMAP error: {e}")
         return {"found": False, "error": str(e)}
 
 

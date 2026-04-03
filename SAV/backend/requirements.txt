@@ -1,19 +1,49 @@
+# ============================================================
+# LLM-Agent-SAV — Requirements
+# ============================================================
+
+# --- API & Server ---
 fastapi>=0.111.0
 uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+
+# --- Data Validation ---
 pydantic>=2.7.0
 pydantic-settings>=2.2.0
+
+# --- Environment ---
 python-dotenv>=1.0.1
+
+# --- LLM & AI ---
+openai>=1.12.0
+google-genai>=1.67.0
+
+# --- LangChain ---
 langchain>=0.3.0
 langchain-text-splitters>=0.3.0
 langchain-community>=0.3.0
 langchain-ollama>=0.2.0
 langchain-chroma>=0.1.4
+
+# --- Vector Database ---
 chromadb>=0.5.0
-pandas>=2.2.0
-python-multipart>=0.0.9
-pytest>=8.0.0
-pytest-asyncio>=0.23.0
-langdetect>=1.0.9
-minio>=7.2.00
+
+# --- OCR & Vision ---
 opencv-python>=4.10.0
 numpy>=1.26.0
+
+# --- Storage ---
+minio>=7.2.0
+
+# --- Data Processing ---
+pandas>=2.2.0
+langdetect>=1.0.9
+beautifulsoup4>=4.14.3
+bs4>=0.0.2
+
+# --- Database ---
+psycopg2>=2.9.11
+
+# --- Testing ---
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
