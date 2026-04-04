@@ -1,6 +1,70 @@
 import React, { useState, useEffect } from 'react';
 import './UserPage.css';
 
+// ─── FIX 4: Decode MIME encoded-word subjects ─────────────────────────────────
+// Handles =?UTF-8?Q?...?= (quoted-printable) and =?UTF-8?B?...?= (base64)
+function decodeMimeEncodedWord(str) {
+  if (!str || typeof str !== 'string') return str || '';
+  try {
+    return str.replace(/=\?([^?]+)\?([BQbq])\?([^?]*)\?=/g, (_match, _charset, encoding, text) => {
+      try {
+        if (encoding.toUpperCase() === 'B') {
+          return decodeURIComponent(
+            atob(text).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
+          );
+        }
+        if (encoding.toUpperCase() === 'Q') {
+          return text
+            .replace(/_/g, ' ')
+            .replace(/=([0-9A-Fa-f]{2})/g, (_, hex) => decodeURIComponent('%' + hex));
+        }
+      } catch { /* fall through */ }
+      return _match;
+    });
+  } catch {
+    return str;
+  }
+}
+
+// ─── FIX 1: Clean tracking noise from displayed email body ───────────────────
+// Display-only — never mutates stored email data.
+const TRACKING_PATTERNS = [
+  /list-prefs\.com/i,
+  /\bunsubscribe\b/i,
+  /mailsuite/i,
+  /email\s+tracked/i,
+  /\bopt\s*out\b/i,
+];
+
+function cleanEmailBody(rawBody) {
+  if (!rawBody) return '';
+  const lines = rawBody.split('\n');
+  const out = [];
+  let inSig = false;
+
+  for (const line of lines) {
+    // Standard email signature delimiter: "-- " or "--" alone on a line
+    if (/^--\s*$/.test(line) || /^--\s+\S/.test(line)) { inSig = true; }
+    if (inSig) continue;
+
+    // Drop lines containing tracking / marketing patterns
+    if (TRACKING_PATTERNS.some(p => p.test(line))) continue;
+
+    // Remove individual URLs longer than 100 chars, then trim excess whitespace
+    const cleaned = line
+      .replace(/https?:\/\/\S{100,}/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trimEnd();
+
+    // If the line was nothing but a long URL, drop it entirely
+    if (cleaned === '' && /https?:\/\//.test(line)) continue;
+
+    out.push(cleaned);
+  }
+
+  return out.join('\n').trim();
+}
+
 // ─── Webhook Config Modal ─────────────────────────────────────────────────────
 function WebhookModal({ initialEmail, onSave, onClose }) { // This component is duplicated in AdminPage.jsx and UserPage.jsx
   const [email, setEmail] = useState(initialEmail || '');
@@ -326,7 +390,7 @@ export default function UserPage({ onSwitchRole }) {
               Clear Inbox
             </button>
           </div>
-          <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
+          <div className={`inbox-panels${selectedEmailId ? ' inbox-panels--has-detail' : ''}`}>
             {/* LEFT COLUMN: Email List */}
             <div className="inbox-list-premium">
               {inbox.map(email => {
@@ -356,18 +420,20 @@ export default function UserPage({ onSwitchRole }) {
                       <div className="received-time-premium">{timeAgo(email.submittedAt)}</div>
                     </div>
                     <div className="subject-line-premium">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                       </svg>
-                      {email.subject}
+                      <span className="subject-text">{decodeMimeEncodedWord(email.subject)}</span>
                       {email.attachments && email.attachments.length > 0 && (
-                        <svg className="attachment-icon-refined" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <svg className="attachment-icon-refined" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                           <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.59a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                         </svg>
                       )}
                     </div>
                     <div className="body-preview-premium">
-                      {email.body ? email.body.substring(0, 75) + '...' : 'No content preview available'}
+                      {email.body
+                        ? (cleanEmailBody(email.body).substring(0, 80) || email.body.substring(0, 80)) + '…'
+                        : 'No content preview available'}
                     </div>
                   </div>
                 );
@@ -376,6 +442,17 @@ export default function UserPage({ onSwitchRole }) {
 
             {/* RIGHT COLUMN: Email Detail */}
             <div className="detail-view-premium">
+              {/* FIX 3: back button — visible only on mobile/tablet via CSS */}
+              <button
+                className="detail-back-btn"
+                onClick={() => setSelectedEmailId(null)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 5l-7 7 7 7"/>
+                </svg>
+                Back to Inbox
+              </button>
+
               {!selectedEmailId ? (
                 <div className="empty-state-card">
                   <div className="empty-state-illustration">
@@ -395,7 +472,7 @@ export default function UserPage({ onSwitchRole }) {
                     <div>
                       {/* Header */}
                       <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '20px', marginBottom: '24px' }}>
-                        <h3 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a', margin: '0 0 16px 0', letterSpacing: '-0.02em' }}>{email.subject}</h3>
+                        <h3 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a', margin: '0 0 16px 0', letterSpacing: '-0.02em' }}>{decodeMimeEncodedWord(email.subject)}</h3>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{ background: 'linear-gradient(135deg, #002F6C, #1e40af)', borderRadius: '10px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#fff', fontSize: '15px' }}>
@@ -418,25 +495,28 @@ export default function UserPage({ onSwitchRole }) {
                             </svg>
                             Ticket successfully synchronized with the Admin Panel
                           </div>
+                          {/* FIX 2: outlined resync button with confirmation + tooltip */}
                           <button
+                            className="resync-btn"
+                            title="Re-run the AI pipeline on this email"
                             onClick={() => {
+                              if (!window.confirm('Are you sure you want to re-synchronize this request?')) return;
                               setInbox(prev => prev.map(e => e.id === email.id ? { ...e, status: 'pending' } : e));
                               setIsAnalyzed(true);
                             }}
-                            className="resend-premium-btn"
                           >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M23 4v6h-6M1 20v-6h6" />
-                              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M23 4v6h-6M1 20v-6h6"/>
+                              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                             </svg>
                             Modify and Re-Synchronize
                           </button>
                         </div>
                       ) : (
                         <>
-                          {/* Body */}
+                          {/* Body — FIX 1: cleaned for display only, stored data untouched */}
                           <div style={{ fontSize: '15px', color: '#334155', whiteSpace: 'pre-wrap', lineHeight: '1.7', marginBottom: '32px', background: '#f8fafc', padding: '24px', borderRadius: '12px', border: '1px solid #f1f5f9', fontWeight: '450' }}>
-                            {email.body || 'Email content is empty.'}
+                            {cleanEmailBody(email.body) || 'Email content is empty.'}
                           </div>
 
                           {/* Image Gallery Refined */}
@@ -449,7 +529,7 @@ export default function UserPage({ onSwitchRole }) {
                           )}
 
                           {!isAnalyzed ? (
-                            <div style={{ display: 'flex', gap: '14px' }}>
+                            <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
                               <button
                                 onClick={() => handleAnalyze(email)}
                                 disabled={analyzeLoading}
@@ -458,8 +538,7 @@ export default function UserPage({ onSwitchRole }) {
                                   fontSize: '15px',
                                   padding: '12px 28px',
                                   height: '48px',
-                                  flex: '1',
-                                  maxWidth: '240px'
+                                  width: 'fit-content'
                                 }}
                               >
                                 {analyzeLoading ? (
@@ -483,7 +562,8 @@ export default function UserPage({ onSwitchRole }) {
                                   borderRadius: '10px',
                                   height: '48px',
                                   borderColor: '#fee2e2',
-                                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.05)'
+                                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.05)',
+                                  marginLeft: 'auto'
                                 }}
                               >
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

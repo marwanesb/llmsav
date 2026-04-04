@@ -5,7 +5,7 @@ import UserPage from './components/UserPage';
 import AdminPage from './components/AdminPage';
 
 export default function App() {
-  const [role, setRole] = useState('user'); // 'user' | 'admin'
+  const [role, setRole] = useState('admin'); // 'user' | 'admin'
   const [health, setHealth] = useState('pending');
 
   useEffect(() => {

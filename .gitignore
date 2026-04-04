@@ -37,6 +37,10 @@ data/vectorstore/
 *.chroma
 *.db
 
+# Chroma vector DB
+SAV/backend/data/vectorstore/
+*.sqlite3
+
 # --- Storage ---
 minio-data/
 
