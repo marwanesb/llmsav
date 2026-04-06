@@ -2,9 +2,9 @@
 
 <br/>
 
-# 🚗 Stellantis SAV Agent — LLM Multi-Agent Platform
+# 🚗 SAV Agent — LLM Multi-Agent Platform
 
-**An AI-powered autonomous customer after-sales support system for Stellantis.**  
+**An AI-powered autonomous customer after-sales support system.**  
 Reads customer emails, understands them, validates data, matches historical cases, and generates intelligent repair responses — in multiple languages.
 
 <br/>
@@ -39,7 +39,7 @@ Reads customer emails, understands them, validates data, matches historical case
 
 ## 🌟 Overview
 
-The **LLM Agent SAV** system is a fully autonomous, multi-agent AI platform designed to handle **After-Sales Vehicle (SAV)** customer support at scale for Stellantis brands (Peugeot, Citroën, Fiat, Jeep, Opel, etc.).
+The **LLM Agent SAV** system is a fully autonomous, multi-agent AI platform designed to handle **After-Sales Vehicle (SAV)** customer support at scale.
 
 When a customer sends an email or message about a vehicle issue, the system:
 
@@ -220,7 +220,7 @@ The core **NLP agent**. Uses the local **Ollama LLM** to:
 ### Agent 4 — Validation Engine
 **File:** `app/agents/agent4_validation.py`
 
-A **rule-based validation agent** that checks whether all required fields are present and whether the VIN format is valid for the Stellantis protocol.
+A **rule-based validation agent** that checks whether all required fields are present and whether the VIN format is valid for the protocol.
 
 - **Input:** `entites`
 - **Output:** `validation_status`, `elements_manquants`
@@ -343,7 +343,7 @@ graph TD
 | `TicketForm` | `TicketForm.jsx` | Create & edit new tickets with VIN, model, message |
 | `IngestPanel` | `IngestPanel.jsx` | Upload CSV/JSONL to ingest into ChromaDB knowledge base |
 | `KPICards` | `KPICards.jsx` | Dashboard statistics cards |
-| `Header` | `Header.jsx` | Navigation, brand slider (all Stellantis brands), portal switch |
+| `Header` | `Header.jsx` | Navigation, brand slider (all brands), portal switch |
 | `UserPage` | `UserPage.jsx` | Customer-facing message submission form |
 
 ### Custom UI Components
@@ -619,14 +619,14 @@ MINIO_BUCKET=sav-images
 
 ## 🤝 Team
 
-This project was developed as part of the Stellantis After-Sales AI Agent programme.  
-Architecture orchestrated with **LangGraph**, serving **Stellantis SAV teams** across Europe.
+This project was developed as part of After-Sales AI Agent programme.  
+Architecture orchestrated with **LangGraph**, serving **SAV teams** across Europe.
 
 ---
 
 <div align="center">
 
-**Built with ❤️ for Stellantis SAV**  
+**Built with ❤️ for SAV**  
 `Peugeot • Citroën • Fiat • Opel • Vauxhall • Jeep • DS • Lancia • Alfa Romeo • Maserati`
 
 </div>
