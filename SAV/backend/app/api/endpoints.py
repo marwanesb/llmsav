@@ -6,13 +6,15 @@ import json
 import uuid
 import imaplib
 import email as email_lib
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
 from pydantic import BaseModel
 from dotenv import load_dotenv
+from io import BytesIO
 
 load_dotenv()
-from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, WebSocket, WebSocketDisconnect, Query
+from fastapi.responses import StreamingResponse
 
 from app.schemas.domain import (
     ProcessRequest, ProcessResponse, ExtractedCaseContext, 
@@ -34,6 +36,14 @@ from app.agents.agent1_reception import Agent1Request, Agent1Response, parse_ema
 from app.schemas.ocr import OCRProcessRequest, Base64ImageProcessRequest
 from app.agents.agent2_vision import run_agent2, VisionOutput
 from app.agents.agent7_relance import run_agent_followup
+
+try:
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment
+except ImportError:
+    Workbook = None
+    Font = None
+    Alignment = None
 
 
 router = APIRouter()
@@ -648,3 +658,136 @@ def process_ocr_from_minio(request: OCRProcessRequest):
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.unlink(tmp_path)
+
+
+@router.get("/export/emails")
+def export_emails(
+    date_from: Optional[str] = Query(None, description="Start date in YYYY-MM-DD format"),
+    date_to: Optional[str] = Query(None, description="End date in YYYY-MM-DD format"),
+    scope: str = Query("all", description="Export scope: all or current"),
+    ticket_id: Optional[str] = Query(None, description="Ticket ID to export when scope=current"),
+    db: Session = Depends(get_db)
+):
+    """
+    Export processed email data to Excel format with optional date filtering and scope.
+    Returns a .xlsx file containing ticket traces with required fields.
+    """
+    if Workbook is None:
+        raise HTTPException(status_code=500, detail="openpyxl not installed")
+
+    try:
+        if scope not in {"all", "current"}:
+            raise HTTPException(status_code=400, detail="scope must be 'all' or 'current'")
+
+        # Build query with optional scope and date filters
+        query = db.query(TicketTrace)
+        
+        if scope == "current":
+            if not ticket_id:
+                raise HTTPException(status_code=400, detail="ticket_id is required when scope=current")
+            query = query.filter(TicketTrace.email_id == ticket_id)
+
+        if date_from:
+            try:
+                from_date = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="date_from must be in YYYY-MM-DD format")
+            query = query.filter(TicketTrace.created_at >= from_date)
+        
+        if date_to:
+            try:
+                end_date = datetime.fromisoformat(date_to).replace(tzinfo=timezone.utc)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="date_to must be in YYYY-MM-DD format")
+            to_date = end_date + timedelta(days=1)
+            query = query.filter(TicketTrace.created_at < to_date)
+        
+        tickets = query.all()
+        
+        # Create workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Email Tickets"
+        
+        # Define headers
+        headers = [
+            "email_id", "sender", "subject", "language", "VIN", 
+            "classification", "entities extracted", "validation result", 
+            "RAG score", "generated response", "status", "timestamps"
+        ]
+        
+        # Style headers
+        header_font = Font(bold=True)
+        for col_num, header in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col_num, value=header)
+            cell.font = header_font
+        
+        # Add data rows
+        for row_num, ticket in enumerate(tickets, 2):
+            entities = ticket.extracted_entities or {}
+            sender = entities.get("from", entities.get("sender", entities.get("customerName", "")))
+            subject = entities.get("subject", "")
+            entities_str = json.dumps(ticket.extracted_entities, ensure_ascii=False) if ticket.extracted_entities else ""
+            validation_str = json.dumps(ticket.validation_result, ensure_ascii=False) if ticket.validation_result else ""
+            response_str = ""
+            if ticket.generated_response:
+                try:
+                    response_data = json.loads(ticket.generated_response)
+                    if isinstance(response_data, dict) and "response_text" in response_data:
+                        response_str = response_data["response_text"]
+                    else:
+                        response_str = json.dumps(response_data, ensure_ascii=False)
+                except Exception:
+                    response_str = ticket.generated_response
+
+            timestamp_str = ""
+            if ticket.created_at:
+                timestamp_str = ticket.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+            row_data = [
+                ticket.email_id,
+                sender,
+                subject,
+                ticket.language or "",
+                ticket.vin or "",
+                ticket.classification or "",
+                entities_str,
+                validation_str,
+                ticket.rag_score if ticket.rag_score is not None else "",
+                response_str,
+                ticket.status or "",
+                timestamp_str
+            ]
+            
+            for col_num, value in enumerate(row_data, 1):
+                ws.cell(row=row_num, column=col_num, value=value)
+        
+        # Auto-adjust column widths
+        for col in ws.columns:
+            max_length = 0
+            column = col[0].column_letter
+            for cell in col:
+                try:
+                    if cell.value is not None and len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except Exception:
+                    pass
+            ws.column_dimensions[column].width = min(max_length + 2, 50)
+        
+        buffer = BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"email_tickets_export_{timestamp}.xlsx"
+
+        return StreamingResponse(
+            buffer,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Export error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Export failed: {str(e)}")

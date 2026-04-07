@@ -511,6 +511,10 @@
     const [showCreate, setShowCreate] = useState(false);
     const [editTicket, setEditTicket] = useState(null);   // ticket to edit
     const [deleteId, setDeleteId] = useState(null);       // ticket id to confirm-delete
+    const [exportFromDate, setExportFromDate] = useState(''); // Export date range start
+    const [exportToDate, setExportToDate] = useState('');   // Export date range end
+    const [exportScope, setExportScope] = useState('all');
+    const [isExporting, setIsExporting] = useState(false);  // Export loading state
 
     const loadTickets = useCallback(async () => {
       try {
@@ -603,6 +607,51 @@
       }
     };
 
+    const handleExport = async () => {
+      if (exportScope === 'current' && !selectedTicket) {
+        alert('Please select a ticket before exporting the current incident.');
+        return;
+      }
+
+      setIsExporting(true);
+      try {
+        const params = new URLSearchParams();
+        if (exportFromDate) params.append('date_from', exportFromDate);
+        if (exportToDate) params.append('date_to', exportToDate);
+        params.append('scope', exportScope);
+        if (exportScope === 'current' && selectedTicket && !selectedTicket.id.startsWith('local-')) {
+          params.append('ticket_id', selectedTicket.id);
+        }
+
+        const queryString = params.toString();
+        const url = `/api/v1/export/emails${queryString ? '?' + queryString : ''}`;
+        
+        const response = await fetch(url);
+        if (!response.ok) {
+          const body = await response.text();
+          throw new Error(`Export failed: ${response.statusText} ${body}`);
+        }
+        
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = `email_tickets_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(downloadUrl);
+
+        setExportFromDate('');
+        setExportToDate('');
+      } catch (err) {
+        console.error("Export failed:", err);
+        alert(`Export failed. Please try again. ${err.message || ''}`);
+      } finally {
+        setIsExporting(false);
+      }
+    };
+
     const handleGenerateResponse = async (ticket) => {
       setGeneratingId(ticket.id);
       try {
@@ -641,20 +690,22 @@
           />
         )}
 
-        {/* Admin header strip */}
+        {/* Admin header strip - compact 2-row layout */}
         <div className="admin-strip">
           <div className="admin-strip-inner">
-            <div className="admin-strip-left">
-              <div className="admin-badge">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                Admin Panel
+            {/* Row 1: Title and Filters */}
+            <div className="admin-strip-row">
+              <div className="admin-strip-left">
+                <div className="admin-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
+                  Admin Panel
+                </div>
+                <h2 className="admin-strip-title">Email Inbox &amp; Response Generation</h2>
               </div>
-              <h2 className="admin-strip-title">Email Inbox &amp; Response Generation</h2>
-            </div>
-            <div className="admin-strip-right">
-              {/* New Filters */}
+              
+              {/* Filters on the right of title */}
               <div className="admin-filters-bar">
                 <div className="filter-group">
                   <label>DATE:</label>
@@ -676,27 +727,94 @@
                   </button>
                 )}
               </div>
-
-              {/* CRUD action bar */}
-              <button id="create-ticket-btn" className="crud-btn crud-btn--primary crud-btn--sm" onClick={() => setShowCreate(true)}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                New
-              </button>
-              {pendingCount > 0 && <span className="pending-count-badge">{pendingCount} pending</span>}
-              <button className="clear-btn" onClick={() => { if (window.confirm('Clear all tickets? This cannot be undone.')) handleClearAll(); }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="3,6 5,6 21,6" /><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2" />
-                </svg>
-                Clear All
-              </button>
-              <button className="refresh-btn" onClick={loadTickets}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="23,4 23,10 17,10" /><polyline points="1,20 1,14 7,14" />
-                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                </svg>
-                Refresh
-              </button>
             </div>
+
+            {/* Row 2: Export and Action controls */}
+            <div className="admin-strip-row">
+              {/* Export section */}
+              <div className="admin-export-bar">
+                <div className="export-group">
+                  <label>EXPORT</label>
+                  <DatePicker value={exportFromDate} onChange={setExportFromDate} />
+                </div>
+                <div className="export-group">
+                  <label>TO</label>
+                  <DatePicker value={exportToDate} onChange={setExportToDate} />
+                </div>
+                <div className="export-group export-scope-group">
+                  <label>SCOPE</label>
+                  <div className="export-scope-options">
+                    <button
+                      type="button"
+                      className={`scope-btn ${exportScope === 'all' ? 'scope-btn--active' : ''}`}
+                      onClick={() => setExportScope('all')}
+                      disabled={isExporting}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      className={`scope-btn ${exportScope === 'current' ? 'scope-btn--active' : ''}`}
+                      onClick={() => setExportScope('current')}
+                      disabled={isExporting}
+                    >
+                      Current
+                    </button>
+                  </div>
+                </div>
+                <button 
+                  className="crud-btn crud-btn--success crud-btn--sm" 
+                  onClick={handleExport}
+                  disabled={isExporting || (exportScope === 'current' && (!selectedTicket || selectedTicket.id.startsWith('local-')))}
+                  title="Export selected emails"
+                >
+                  {isExporting ? (
+                    <>
+                      <span className="mini-spinner" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      Export
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Action controls */}
+              <div className="admin-controls-group">
+                <button id="create-ticket-btn" className="crud-btn crud-btn--primary crud-btn--sm" onClick={() => setShowCreate(true)} title="Create new ticket">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                  New
+                </button>
+                {pendingCount > 0 && <span className="pending-count-badge">{pendingCount} pending</span>}
+                <button className="clear-btn" onClick={() => { if (window.confirm('Clear all tickets? This cannot be undone.')) handleClearAll(); }} title="Delete all tickets">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="3,6 5,6 21,6" /><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2" />
+                  </svg>
+                  Clear
+                </button>
+                <button className="refresh-btn" onClick={loadTickets} title="Refresh ticket list">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="23,4 23,10 17,10" /><polyline points="1,20 1,14 7,14" />
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                  </svg>
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Export warning message */}
+            {exportScope === 'current' && (!selectedTicket || selectedTicket.id.startsWith('local-')) && (
+              <div className="export-warning">
+                ℹ️ Select an existing saved ticket to export the current incident.
+              </div>
+            )}
           </div>
         </div>
 
