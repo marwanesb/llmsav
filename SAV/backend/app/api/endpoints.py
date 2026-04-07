@@ -53,6 +53,34 @@ class ExtendedProcessRequest(ProcessRequest):
     image_data: Optional[str] = None
 
 
+class SetupDomainRequest(BaseModel):
+    domain: Optional[str] = None
+    sector: Optional[str] = None
+    company_name: Optional[str] = None
+    metadata: Optional[dict[str, Any]] = None
+
+
+# Lightweight in-memory workspace registry for onboarding flows.
+_WORKSPACE_SETUP: dict[str, dict[str, Any]] = {}
+
+
+@router.post("/setup/domain")
+def setup_domain(payload: SetupDomainRequest):
+    workspace_id = str(uuid.uuid4())
+    setup_data = payload.model_dump(exclude_none=True)
+    setup_data["created_at"] = datetime.now(timezone.utc).isoformat()
+    _WORKSPACE_SETUP[workspace_id] = setup_data
+
+    # Include common key variants for compatibility with external frontends.
+    return {
+        "success": True,
+        "workspace_id": workspace_id,
+        "workspaceId": workspace_id,
+        "id": workspace_id,
+        "message": "Domain setup saved",
+    }
+
+
 @router.get("/latest-email")
 def get_latest_email():
     try:
