@@ -2,6 +2,8 @@ import { deleteBackendTicket, clearBackendTickets, getBackendTickets, updateBack
 
 const STORAGE_KEY = 'sav_cached_tickets';
 
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
 export function getLocalTickets() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -11,10 +13,30 @@ export function getLocalTickets() {
 }
 
 /**
- * Get all tickets (merged from backend and local cache)
+ * Safe localStorage setter — skips storage if data is too large
+ */
+function safeSetLocal(key, data) {
+  try {
+    const serialized = JSON.stringify(data);
+    // Warn if approaching 4MB limit
+    if (serialized.length > 4 * 1024 * 1024) {
+      console.warn('Storage limit approaching, skipping cache update');
+      return;
+    }
+    localStorage.setItem(key, serialized);
+  } catch (e) {
+    console.warn('localStorage quota exceeded, clearing cache:', e);
+    localStorage.removeItem(key);
+  }
+}
+
+// ─── Core Functions ──────────────────────────────────────────────────────────
+
+/**
+ * Get all tickets (backend is source of truth, local cache only for local-only tickets)
  */
 export async function getAllTickets(dateFilter = null) {
-  // 1. Migration from old storage key if it exists
+  // Migration from old storage key
   const oldKey = 'stellantis_tickets';
   const oldDataStr = localStorage.getItem(oldKey);
   if (oldDataStr) {
@@ -23,41 +45,48 @@ export async function getAllTickets(dateFilter = null) {
       const currentCache = getLocalTickets();
       const mergedCache = [...currentCache];
       oldData.forEach(oldItem => {
-         if (!mergedCache.some(c => c.id === oldItem.id)) {
-           mergedCache.push(oldItem);
-         }
+        if (!mergedCache.some(c => c.id === oldItem.id)) {
+          mergedCache.push(oldItem);
+        }
       });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedCache));
+      safeSetLocal(STORAGE_KEY, mergedCache);
       localStorage.removeItem(oldKey);
-    } catch (e) { console.error("Migration failed:", e); }
+    } catch (e) {
+      console.error('Migration failed:', e);
+    }
   }
 
-  const cached = getLocalTickets();
+  // Only keep local-only tickets in cache
+  const localOnly = getLocalTickets().filter(t => t.id.startsWith('local-'));
+
   try {
     const backend = await getBackendTickets();
-    // Use backend tickets as primary, keep local-only ones
-    const localOnly = cached.filter(t => t.id.startsWith('local-'));
-    let merged = [...backend, ...localOnly].sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
-    
+
+    // Backend is source of truth — never cache backend tickets locally
+    let merged = [...backend, ...localOnly].sort(
+      (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt)
+    );
+
     if (dateFilter) {
       merged = merged.filter(t => {
         try {
           const d = new Date(t.submittedAt);
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          const ticketDate = `${y}-${m}-${day}`;
+          const ticketDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
           return ticketDate === dateFilter;
-        } catch (e) { return false; }
+        } catch {
+          return false;
+        }
       });
     }
 
-    // Always update the cache with merged results
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    // Only cache local-only tickets — not backend tickets
+    safeSetLocal(STORAGE_KEY, localOnly);
+
     return merged;
   } catch (err) {
-    console.error("Failed to fetch backend tickets:", err);
-    return cached;
+    console.error('Failed to fetch backend tickets:', err);
+    // Fallback to local cache if backend is down
+    return localOnly;
   }
 }
 
@@ -71,7 +100,7 @@ export function addTicket(ticket) {
     aiResult: null,
   };
   tickets.unshift(newTicket);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+  safeSetLocal(STORAGE_KEY, tickets);
   return newTicket;
 }
 
@@ -81,11 +110,11 @@ export function addTicket(ticket) {
 export async function updateTicket(id, updates) {
   const tickets = getLocalTickets();
   const idx = tickets.findIndex(t => t.id === id);
-  
+
   // Update locally first for immediate UI feedback
   if (idx !== -1) {
     tickets[idx] = { ...tickets[idx], ...updates };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+    safeSetLocal(STORAGE_KEY, tickets);
   }
 
   if (id.startsWith('local-')) {
@@ -94,23 +123,21 @@ export async function updateTicket(id, updates) {
     try {
       return await updateBackendTicket(id, updates);
     } catch (err) {
-      console.error("Backend update failed:", err);
+      console.error('Backend update failed:', err);
       return idx !== -1 ? tickets[idx] : null;
     }
   }
 }
 
 export async function deleteTicket(id) {
-  // Update local cache immediately
   const tickets = getLocalTickets().filter(t => t.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+  safeSetLocal(STORAGE_KEY, tickets);
 
   if (!id.startsWith('local-')) {
     try {
       await deleteBackendTicket(id);
     } catch (err) {
-      console.error("Backend delete failed:", err);
-      // Optional: re-insert into local storage or let next refresh handle it
+      console.error('Backend delete failed:', err);
     }
   }
 }
@@ -120,7 +147,6 @@ export async function clearAllTickets() {
   try {
     await clearBackendTickets();
   } catch (err) {
-    console.error("Failed to clear backend tickets:", err);
+    console.error('Failed to clear backend tickets:', err);
   }
 }
-
