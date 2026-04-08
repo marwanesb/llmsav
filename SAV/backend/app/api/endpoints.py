@@ -43,11 +43,14 @@ from app.agents.agent7_relance import run_agent_followup
 
 try:
     from openpyxl import Workbook
-    from openpyxl.styles import Font, Alignment
+    from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 except ImportError:
     Workbook = None
     Font = None
     Alignment = None
+    PatternFill = None
+    Border = None
+    Side = None
 
 
 router = APIRouter()
@@ -730,19 +733,38 @@ def export_emails(
             "RAG score", "generated response", "status", "timestamps"
         ]
         
+        # --- STYLING DEFINITIONS ---
+        # Header: Light Blue background (#BDD7EE), Bold text
+        header_fill = PatternFill(start_color="BDD7EE", end_color="BDD7EE", fill_type="solid")
+        header_font = Font(bold=True, size=11)
+        
+        # Zebra: Light Grey background (#F2F2F2)
+        zebra_fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
+        
+        # Border: Thin black lines on all sides
+        thin_side = Side(style='thin', color="000000")
+        thin_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+        
+        # Alignment: Top-aligned with text wrapping
+        standard_alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+        number_alignment = Alignment(horizontal="right", vertical="top")
+
         # Style headers
-        header_font = Font(bold=True)
         for col_num, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col_num, value=header)
             cell.font = header_font
+            cell.fill = header_fill
+            cell.border = thin_border
+            cell.alignment = Alignment(horizontal="center", vertical="center") # Centered headers for better look
         
         # Add data rows
         for row_num, ticket in enumerate(tickets, 2):
             entities = ticket.extracted_entities or {}
             sender = entities.get("from", entities.get("sender", entities.get("customerName", "")))
             subject = entities.get("subject", "")
-            entities_str = json.dumps(ticket.extracted_entities, ensure_ascii=False) if ticket.extracted_entities else ""
-            validation_str = json.dumps(ticket.validation_result, ensure_ascii=False) if ticket.validation_result else ""
+            entities_str = json.dumps(ticket.extracted_entities, ensure_ascii=False, indent=2) if ticket.extracted_entities else ""
+            validation_str = json.dumps(ticket.validation_result, ensure_ascii=False, indent=2) if ticket.validation_result else ""
+            
             response_str = ""
             if ticket.generated_response:
                 try:
@@ -750,7 +772,7 @@ def export_emails(
                     if isinstance(response_data, dict) and "response_text" in response_data:
                         response_str = response_data["response_text"]
                     else:
-                        response_str = json.dumps(response_data, ensure_ascii=False)
+                        response_str = json.dumps(response_data, ensure_ascii=False, indent=2)
                 except Exception:
                     response_str = ticket.generated_response
 
@@ -758,6 +780,7 @@ def export_emails(
             if ticket.created_at:
                 timestamp_str = ticket.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
+            # Finalize row_data
             row_data = [
                 ticket.email_id,
                 sender,
@@ -773,20 +796,40 @@ def export_emails(
                 timestamp_str
             ]
             
+            # Apply styling to each cell in the row
             for col_num, value in enumerate(row_data, 1):
-                ws.cell(row=row_num, column=col_num, value=value)
+                cell = ws.cell(row=row_num, column=col_num, value=value)
+                cell.border = thin_border
+                
+                # Alternate row coloring
+                if row_num % 2 == 0:
+                    cell.fill = zebra_fill
+                
+                # Apply alignment
+                if isinstance(value, (int, float)):
+                    cell.alignment = number_alignment
+                else:
+                    cell.alignment = standard_alignment
         
-        # Auto-adjust column widths
-        for col in ws.columns:
-            max_length = 0
-            column = col[0].column_letter
-            for cell in col:
-                try:
-                    if cell.value is not None and len(str(cell.value)) > max_length:
-                        max_length = len(str(cell.value))
-                except Exception:
-                    pass
-            ws.column_dimensions[column].width = min(max_length + 2, 50)
+        # Set specific column widths for better readability
+        column_widths = {
+            1: 15, # email_id
+            2: 25, # sender
+            3: 30, # subject
+            4: 10, # language
+            5: 20, # VIN
+            6: 15, # classification
+            7: 40, # entities
+            8: 40, # validation
+            9: 10, # rag score
+            10: 60, # response (wide for long text)
+            11: 15, # status
+            12: 25  # timestamps
+        }
+        
+        for col_num, width in column_widths.items():
+            column_letter = ws.cell(row=1, column=col_num).column_letter
+            ws.column_dimensions[column_letter].width = width
         
         buffer = BytesIO()
         wb.save(buffer)

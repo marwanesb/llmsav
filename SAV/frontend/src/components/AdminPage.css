@@ -653,7 +653,38 @@
 }
 
 
-/* ---- Custom Language Dropdown ---- */
+/* View Toggle */
+.view-toggle-group {
+  display: flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+  margin-left: 20px;
+}
+
+.view-toggle-btn {
+  padding: 6px 16px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.view-toggle-btn.active {
+  background: #ffffff;
+  color: #002F6C;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.view-toggle-btn:hover:not(.active) {
+  background: #e2e8f0;
+  color: #334155;
+}
 .lang-dropdown {
   position: relative;
 }

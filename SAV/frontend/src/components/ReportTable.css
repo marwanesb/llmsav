@@ -1,0 +1,135 @@
+.report-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: white;
+  margin-top: 20px;
+}
+
+.report-styled-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+}
+
+.report-styled-table thead tr {
+  background-color: #BDD7EE; /* Matching the user's reference image */
+  color: #1e293b;
+  text-align: left;
+  font-weight: 700;
+}
+
+.report-styled-table th,
+.report-styled-table td {
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+}
+
+.report-styled-table th {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.report-styled-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.report-styled-table tbody tr:hover {
+  background-color: #f1f5f9;
+}
+
+.row-even {
+  background-color: #ffffff;
+}
+
+.row-odd {
+  background-color: #f8fafc; /* Subtle zebra striping */
+}
+
+.cell-id {
+  font-family: monospace;
+  color: #64748b;
+  width: 80px;
+}
+
+.cell-sender {
+  font-weight: 500;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-vehicle .v-model {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cell-vehicle .v-vin {
+  font-size: 11px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.cell-summary {
+  max-width: 300px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.cell-lang {
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 12px;
+  color: #2563eb;
+}
+
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-pending { background: #fef3c7; color: #92400e; }
+.status-processed { background: #d1fae5; color: #065f46; }
+.status-error { background: #fee2e2; color: #991b1b; }
+
+.cell-entities {
+  font-size: 12px;
+  color: #64748b;
+  max-width: 250px;
+}
+
+.cell-response .response-preview {
+  max-width: 350px;
+  max-height: 100px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #334155;
+  padding: 8px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.cell-date {
+  white-space: nowrap;
+  color: #64748b;
+}
+
+.no-data-msg {
+  padding: 40px;
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 2px dashed #e2e8f0;
+  margin-top: 20px;
+}

@@ -1,6 +1,7 @@
   import React, { useState, useEffect, useCallback } from 'react';
   import './AdminPage.css';
   import ResultPanel from './ResultPanel';
+  import ReportTable from './ReportTable';
   import { UrgencyBadge } from './StatusBadge';
   import { getAllTickets, updateTicket, addTicket, deleteTicket, clearAllTickets } from '../store/tickets';
   import { processTicket, sendReply } from '../api/client';
@@ -515,6 +516,7 @@
     const [exportToDate, setExportToDate] = useState('');   // Export date range end
     const [exportScope, setExportScope] = useState('all');
     const [isExporting, setIsExporting] = useState(false);  // Export loading state
+    const [viewMode, setViewMode] = useState('inbox'); // 'inbox' or 'table'
 
     const loadTickets = useCallback(async () => {
       try {
@@ -745,6 +747,21 @@
                   <label>LANG:</label>
                   <LangDropdown value={langFilter} onChange={setLangFilter} />
                 </div>
+
+                <div className="view-toggle-group">
+                  <button 
+                    className={`view-toggle-btn ${viewMode === 'inbox' ? 'active' : ''}`}
+                    onClick={() => setViewMode('inbox')}
+                  >
+                    Inbox
+                  </button>
+                  <button 
+                    className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+                    onClick={() => setViewMode('table')}
+                  >
+                    Reports
+                  </button>
+                </div>
                 {(dateFilter || langFilter !== 'all') && (
                   <button
                     className="reset-filters-btn"
@@ -860,8 +877,10 @@
         </div>
 
         <div className="admin-body">
-          {/* Left: inbox list */}
-          <div className="inbox-col">
+          {viewMode === 'inbox' ? (
+            <>
+              {/* Left: inbox list */}
+              <div className="inbox-col">
             {/* Filter tabs */}
             <div className="inbox-filters">
               {['all', 'pending', 'processed'].map(f => (
@@ -1109,7 +1128,11 @@
               </div>
             )}
           </div>
-        </div>
+          </>
+        ) : (
+          <ReportTable ArrayTickets={filteredTickets} />
+        )}
+      </div>
       </div>
     );
   }
