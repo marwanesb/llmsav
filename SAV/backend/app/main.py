@@ -7,15 +7,22 @@ from app.core.config import get_settings
 from app.api.router import api_router
 from app.core.database import init_db
 
-logging.basicConfig(level=logging.INFO)
-
+import sys
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler("app_errors.log"),
+        logging.StreamHandler(sys.stdout)
+    ]
+)
 _poller_task = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logging.info(f"Starting Agents API in {settings.app_env} mode")
-    init_db()
+    # init_db()  # Commented out to prevent hanging on Postgres schema locks
     yield
     logging.info("Shutting down API")
 

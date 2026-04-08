@@ -5,7 +5,10 @@ import logging
 import json
 import uuid
 import imaplib
+import smtplib
 import email as email_lib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from datetime import datetime, timezone, timedelta, date
 from typing import Any, Optional
 from pydantic import BaseModel
@@ -57,6 +60,8 @@ EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 IMAP_HOST = os.getenv("IMAP_HOST", "imap.zoho.com")
 IMAP_PORT = int(os.getenv("IMAP_PORT", "993"))
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.zoho.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 
 
 
@@ -498,6 +503,42 @@ def process_ticket(request: ExtendedProcessRequest, db: Session = Depends(get_db
     except Exception as e:
         logger.error(f"Process error: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class SendReplyRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str
+
+
+@router.post("/send-reply")
+def send_reply(request: SendReplyRequest):
+    """Send the AI-generated reply to the customer by email via SMTP."""
+    if not EMAIL_ADDRESS or not EMAIL_PASSWORD:
+        raise HTTPException(status_code=500, detail="SMTP credentials not configured. Check EMAIL_ADDRESS and EMAIL_PASSWORD in .env")
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = request.subject
+        msg["From"] = EMAIL_ADDRESS
+        msg["To"] = request.to_email
+
+        # Plain text body
+        plain_part = MIMEText(request.body, "plain", "utf-8")
+        msg.attach(plain_part)
+
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.ehlo()
+            server.starttls()
+            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+            server.sendmail(EMAIL_ADDRESS, request.to_email, msg.as_string())
+
+        logger.info(f"Reply sent successfully to {request.to_email}")
+        return {"success": True, "message": f"Reply sent to {request.to_email}"}
+    except Exception as e:
+        logger.error(f"Failed to send reply email: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
 
 
 @router.post("/match", response_model=MatchResult)

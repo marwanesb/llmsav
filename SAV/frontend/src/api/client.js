@@ -4,7 +4,13 @@ const BASE_URL = '/api/v1';
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 300000, // Increased to 5 minutes for local Ollama processing
+  timeout: 300000, // 5 minutes for general requests
+});
+
+// Dedicated axios instance for long-running LLM calls - bypasses Vite proxy timeout
+const directApi = axios.create({
+  baseURL: 'http://localhost:8000/api/v1',
+  timeout: 600000, // 10 minutes
 });
 
 /**
@@ -12,7 +18,7 @@ const api = axios.create({
  * @param {Object} data - ProcessRequest fields
  */
 export async function processTicket(data) {
-  const response = await api.post('/process', data);
+  const response = await directApi.post('/process', data);
   return response.data;
 }
 
@@ -98,3 +104,13 @@ export async function simulateEmail(payload) {
   return response.data;
 }
 
+/**
+ * Send AI reply to the customer by email
+ * @param {string} to_email - Recipient email address
+ * @param {string} subject - Email subject
+ * @param {string} body - Email body (AI-generated response)
+ */
+export async function sendReply({ to_email, subject, body }) {
+  const response = await directApi.post('/send-reply', { to_email, subject, body });
+  return response.data;
+}

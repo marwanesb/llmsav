@@ -3,7 +3,7 @@
   import ResultPanel from './ResultPanel';
   import { UrgencyBadge } from './StatusBadge';
   import { getAllTickets, updateTicket, addTicket, deleteTicket, clearAllTickets } from '../store/tickets';
-  import { processTicket } from '../api/client';
+  import { processTicket, sendReply } from '../api/client';
 
   const GENERATION_STEPS = [
     { label: "Receiving and parsing email...", icon: "mail", sub: "Inbound Processing" },
@@ -655,7 +655,12 @@
     const handleGenerateResponse = async (ticket) => {
       setGeneratingId(ticket.id);
       try {
-        const payload = { customer_message: ticket.customer_message, vin: ticket.vin, model: ticket.model, mileage: ticket.mileage };
+        const payload = { 
+          customer_message: ticket.customer_message, 
+          vin: ticket.vin || undefined, 
+          model: ticket.model || undefined, 
+          mileage: ticket.mileage ? parseInt(ticket.mileage, 10) : undefined 
+        };
         const result = await processTicket(payload);
         const detectedLang = result.detected_language || 'en';
         await updateTicket(ticket.id, {
@@ -673,6 +678,31 @@
       }
     };
 
+    const [sendingReply, setSendingReply] = useState(false);
+    const [replySent, setReplySent] = useState(null); // null | 'ok' | 'error'
+
+    const handleSendReply = async (ticket) => {
+      // response_draft is a GeneratedReply object: { response_text, mode, evidence_summary }
+      const draft = ticket?.aiResult?.response_draft?.response_text || ticket?.aiResult?.response_draft;
+      if (!draft || typeof draft !== 'string') { setReplySent('error'); return; }
+      const rawSender = ticket.customerName || '';
+      const emailMatch = rawSender.match(/<([^>]+)>/) || rawSender.match(/(\S+@\S+)/);
+      const toEmail = emailMatch ? emailMatch[1] : rawSender.trim();
+      if (!toEmail || !toEmail.includes('@')) { setReplySent('error'); return; }
+      setSendingReply(true);
+      setReplySent(null);
+      try {
+        const subject = ticket.subject ? `Re: ${ticket.subject}` : `Re: Your SAV support request`;
+        await sendReply({ to_email: toEmail, subject, body: draft });
+        setReplySent('ok');
+        await updateTicket(ticket.id, { replySentAt: new Date().toISOString() });
+      } catch (err) {
+        console.error('Send reply error:', err);
+        setReplySent('error');
+      } finally {
+        setSendingReply(false);
+      }
+    };
 
     const pendingCount = tickets.filter(t => t.status === 'pending').length;
 
@@ -1039,6 +1069,43 @@
                     />
                   </div>
                 ) : null}
+
+                {/* ── Send Reply Button shown once AI result is available ── */}
+                {selectedTicket.status === 'processed' && (selectedTicket.aiResult?.response_draft?.response_text || typeof selectedTicket.aiResult?.response_draft === 'string') && (
+                  <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <button
+                      id="send-reply-btn"
+                      className="generate-btn"
+                      style={{ background: sendingReply ? '#64748b' : replySent === 'ok' ? '#047857' : '#1d4ed8', cursor: sendingReply ? 'wait' : 'pointer' }}
+                      onClick={() => { setReplySent(null); handleSendReply(selectedTicket); }}
+                      disabled={sendingReply}
+                    >
+                      {sendingReply ? (
+                        <>
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+                            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                          </svg>
+                          Envoi en cours…
+                        </>
+                      ) : replySent === 'ok' ? (
+                        <>
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+                          Réponse envoyée ✓
+                        </>
+                      ) : (
+                        <>
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+                          </svg>
+                          Envoyer par email au client
+                        </>
+                      )}
+                    </button>
+                    {replySent === 'error' && (
+                      <span style={{ color: '#b91c1c', fontSize: '13px' }}>⚠ Échec de l'envoi. Vérifiez les credentials SMTP.</span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

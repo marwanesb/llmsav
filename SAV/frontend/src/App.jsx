@@ -116,7 +116,7 @@ export default function App() {
       {/* ─── Footer ─── */}
       <footer className="app-footer">
         <div className="footer-inner">
-          <span>© 2025 — LLM SAV Agents</span>
+          <span>© 2026 — LLM SAV Agents</span>
         </div>
       </footer>
     </div>

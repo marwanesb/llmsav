@@ -7,8 +7,8 @@ ENV_FILE = BASE_DIR / ".env"
 
 class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:3b"
-    ollama_embedding_model: str = "nomic-embed-text"
+    ollama_model: str = "llama3"
+    ollama_embedding_model: str = "llama3"
     database_url: str = "postgresql://postgres:20022002@localhost:5432/llm_agent_db"
     
     vector_db_path: str = "./data/vectorstore"
