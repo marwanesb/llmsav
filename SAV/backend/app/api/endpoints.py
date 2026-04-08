@@ -6,7 +6,7 @@ import json
 import uuid
 import imaplib
 import email as email_lib
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from typing import Any, Optional
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -29,6 +29,7 @@ from app.services.vectorstore.chroma_store import get_vector_store
 from app.services.storage.minio_client import get_minio_client
 from app.services.llm.provider import get_llm_provider
 from app.services.lang.detector import detect_language
+from app.services.analytics import AnalyticsService
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import TicketTrace
@@ -763,3 +764,122 @@ def export_emails(
     except Exception as e:
         logger.error(f"Export error: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Export failed: {str(e)}")
+
+
+# ──────────────────────────────────── ANALYTICS ENDPOINTS ────────────────────────────────────
+
+@router.get("/analytics/summary")
+def get_analytics_summary(
+    days: int = Query(7, ge=1, le=365),
+    db: Session = Depends(get_db)
+):
+    """
+    Get KPI summary for the last N days.
+    
+    Query Parameters:
+    - days: Number of days to include (default: 7, min: 1, max: 365)
+    
+    Returns:
+    - total_emails_processed: Total emails processed in the period
+    - automatic_processing_rate: % of emails auto-processed (target: ≥85%)
+    - avg_response_latency: Average response time in seconds (target: <30s)
+    - ocr_confidence_avg: Average OCR confidence score (target: >0.9)
+    - escalation_rate: % of emails escalated
+    - success_rate: % of successful processing
+    - period_days: Number of days used in calculation
+    """
+    try:
+        summary = AnalyticsService.get_kpi_summary(db, days)
+        return {
+            "status": "success",
+            "data": summary,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Analytics summary error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Analytics summary failed: {str(e)}")
+
+
+@router.get("/analytics/metrics")
+def get_analytics_metrics(
+    start_date: str = Query(..., description="Start date in YYYY-MM-DD format"),
+    end_date: str = Query(..., description="End date in YYYY-MM-DD format"),
+    grouping: str = Query("daily", pattern="^(daily|weekly|monthly)$"),
+    db: Session = Depends(get_db)
+):
+    """
+    Get aggregated analytics metrics for a date range with specified grouping.
+    
+    Query Parameters:
+    - start_date: Start date (YYYY-MM-DD)
+    - end_date: End date (YYYY-MM-DD)
+    - grouping: Time period grouping (daily, weekly, or monthly)
+    
+    Returns:
+    - Array of metrics objects with aggregated data
+    """
+    try:
+        # Parse dates
+        try:
+            start = datetime.strptime(start_date, "%Y-%m-%d").date()
+            end = datetime.strptime(end_date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Dates must be in YYYY-MM-DD format")
+        
+        if start > end:
+            raise HTTPException(status_code=400, detail="start_date must be before or equal to end_date")
+        
+        metrics = AnalyticsService.get_metrics_range(db, start, end, grouping)
+        
+        return {
+            "status": "success",
+            "data": metrics,
+            "grouping": grouping,
+            "date_range": {
+                "start": start.isoformat(),
+                "end": end.isoformat()
+            },
+            "count": len(metrics),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Analytics metrics error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Analytics metrics failed: {str(e)}")
+
+
+@router.get("/analytics/categories")
+def get_category_breakdown(
+    days: int = Query(7, ge=1, le=365),
+    db: Session = Depends(get_db)
+):
+    """
+    Get breakdown of tickets by incident category/classification.
+    
+    Query Parameters:
+    - days: Number of days to include (default: 7)
+    
+    Returns:
+    - Dict of category names with their ticket counts
+    """
+    try:
+        categories = AnalyticsService.get_category_breakdown(db, days)
+        
+        # Sort by count (descending)
+        sorted_categories = dict(sorted(
+            categories.items(),
+            key=lambda x: x[1],
+            reverse=True
+        ))
+        
+        return {
+            "status": "success",
+            "data": sorted_categories,
+            "period_days": days,
+            "total_categories": len(sorted_categories),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Category breakdown error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Category breakdown failed: {str(e)}")

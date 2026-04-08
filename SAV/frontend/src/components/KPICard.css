@@ -1,0 +1,400 @@
+/* KPI Card Styling */
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Status indicators */
+.kpi-card--good {
+  border-left: 4px solid #10b981;
+  background: #f0fdf4;
+}
+
+.kpi-card--good:hover {
+  border-left-color: #059669;
+}
+
+.kpi-card--warning {
+  border-left: 4px solid #f59e0b;
+  background: #fffbf0;
+}
+
+.kpi-card--warning:hover {
+  border-left-color: #d97706;
+}
+
+.kpi-card--critical {
+  border-left: 4px solid #ef4444;
+  background: #fef2f2;
+}
+
+.kpi-card--critical:hover {
+  border-left-color: #dc2626;
+}
+
+.kpi-card--neutral {
+  border-left: 4px solid #6b7280;
+}
+
+/* Header section */
+.kpi-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.kpi-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  border-radius: 8px;
+  color: #002F6C;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.kpi-icon-emoji {
+  font-size: 24px;
+}
+
+.kpi-label-area {
+  flex: 1;
+}
+
+.kpi-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.kpi-subtitle {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+/* Value section */
+.kpi-value-section {
+  flex: 1;
+}
+
+.kpi-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  margin: 4px 0;
+}
+
+.kpi-unit {
+  font-size: 18px;
+  color: #6b7280;
+  margin-left: 4px;
+}
+
+.kpi-target {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 6px;
+}
+
+/* Trend */
+.kpi-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #f3f4f6;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  width: fit-content;
+  margin-top: auto;
+}
+
+.kpi-trend--up {
+  color: #10b981;
+  background: #ecfdf5;
+}
+
+.kpi-trend--down {
+  color: #ef4444;
+  background: #fef2f2;
+}
+
+.kpi-trend--neutral {
+  color: #6b7280;
+  background: #f3f4f6;
+}
+
+.kpi-trend-icon {
+  font-weight: 700;
+}
+
+.kpi-trend-value {
+  font-weight: 700;
+}
+
+.kpi-trend-label {
+  margin-left: 2px;
+}
+
+/* Status indicator */
+.kpi-status-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.kpi-status--good {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+}
+
+.kpi-status--warning {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+}
+
+.kpi-status--critical {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* ─────────────────────── GAUGE CARD ─────────────────────── */
+
+.gauge-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.gauge-card:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.gauge-card--small {
+  padding: 16px;
+}
+
+.gauge-card--large {
+  padding: 24px;
+}
+
+.gauge-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.gauge-icon {
+  font-size: 24px;
+}
+
+.gauge-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.gauge-subtitle {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.gauge-svg-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 160px;
+  margin: 16px 0;
+}
+
+.gauge-svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.05));
+}
+
+.gauge-text {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.gauge-percentage {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1;
+}
+
+.gauge-target {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.gauge-status-badge {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  width: fit-content;
+}
+
+.gauge-status--good {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.gauge-status--warning {
+  background: #fffbf0;
+  color: #d97706;
+}
+
+.gauge-status--critical {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* ─────────────────────── COMPACT KPI ─────────────────────── */
+
+.compact-kpi {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.2s ease;
+}
+
+.compact-kpi:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.compact-kpi--good {
+  border-left: 3px solid #10b981;
+}
+
+.compact-kpi--warning {
+  border-left: 3px solid #f59e0b;
+}
+
+.compact-kpi--critical {
+  border-left: 3px solid #ef4444;
+}
+
+.compact-kpi--neutral {
+  border-left: 3px solid #6b7280;
+}
+
+.compact-kpi-icon {
+  font-size: 18px;
+}
+
+.compact-kpi-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.compact-kpi-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #9ca3af;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.compact-kpi-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.compact-kpi-unit {
+  font-size: 12px;
+  color: #6b7280;
+  margin-left: 2px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpi-card {
+    min-height: 120px;
+    padding: 16px;
+  }
+
+  .kpi-value {
+    font-size: 24px;
+  }
+
+  .gauge-svg-container {
+    width: 120px;
+    height: 120px;
+  }
+
+  .gauge-percentage {
+    font-size: 22px;
+  }
+}

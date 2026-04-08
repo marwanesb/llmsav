@@ -1,8 +1,10 @@
 {
   "document_type": "registration",
-  "vin": "VFISIV2009ASIV2009",
+  "vin": "VSSZZZXK1ZZER123456",
   "license_plate": "AB-123-CD",
-  "make_model": "MARQUES MODELE",
-  "image_description": "Certificat d'immatriculation tenu dans une main. Il mentionne le nom du propriétaire YVES DUPONT, son adresse 27 rue des Roitelets 59169 FERIN LES BAINS FRANCE. Le numéro d'immatriculation est AB-123-CD. Le véhicule est identifié par le VIN VFISIV2009ASIV2009. Il y a également des informations sur le modèle et d'autres codes techniques. La date d'émission est le 04/12/2009.",
-  "confidence_score": 0.95
+  "make_model": "CUPRA Formentor",
+  "image_description": "Le document est un Certificat d'immatriculation français, identifié par les mentions \"RÉPUBLIQUE FRANÇAISE\" et \"Certificat d'immatriculation\". Il présente le numéro de plaque d'immatriculation AB-123-CD et le numéro d'identification du véhicule (VIN) VSSZZZXK1ZZER123456. Les informations relatives au propriétaire, Martin Dupont, résidant au 12 Rue des Lilas, 75015 Paris, sont également visibles. Le modèle du véhicule est une CUPRA Formentor. Des données techniques comme la puissance (140 kW) et les émissions de CO2 (150 g/km) sont indiquées, ainsi que diverses dates (12.07.2024). Un code QR est présent en haut à droite. Le document est en français.",
+  "confidence_score": 0.98,
+  "mileage": null,
+  "language": "fr"
 }

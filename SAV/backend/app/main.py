@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.api.router import api_router
+from app.core.database import init_db
 
 logging.basicConfig(level=logging.INFO)
 
@@ -14,6 +15,7 @@ _poller_task = None
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logging.info(f"Starting Agents API in {settings.app_env} mode")
+    init_db()
     yield
     logging.info("Shutting down API")
 
@@ -30,9 +32,10 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware, 
         allow_origins=["*"], 
-        allow_credentials=True, 
+        allow_credentials=False, 
         allow_methods=["*"], 
-        allow_headers=["*"]
+        allow_headers=["*"],
+        max_age=0
     )
     
     app.include_router(api_router, prefix=settings.api_prefix)

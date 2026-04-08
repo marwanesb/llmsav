@@ -1,7 +1,7 @@
 import uuid
 from sqlalchemy import (
     Column, String, Float, Text, DateTime, JSON,
-    Boolean, DECIMAL
+    Boolean, DECIMAL, Integer, Date
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import declarative_base
@@ -68,3 +68,76 @@ class SortiePrincipal(Base):
 
     def __repr__(self):
         return f"<SortiePrincipal(id={self.id}, categorie='{self.categorie}')>"
+
+
+class DailyMetrics(Base):
+    """
+    Daily aggregated metrics for analytics dashboard.
+    Records agent performance KPIs on a daily basis.
+    """
+    __tablename__ = "daily_metrics"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    metric_date = Column(Date, index=True, nullable=False, doc="Date of metrics")
+    
+    # Volume metrics
+    total_emails_processed = Column(Integer, default=0, doc="Total emails processed this day")
+    emails_successful = Column(Integer, default=0, doc="Emails processed successfully")
+    emails_failed = Column(Integer, default=0, doc="Emails that failed processing")
+    
+    # Processing metrics
+    automatic_processing_count = Column(Integer, default=0, doc="Emails auto-processed (no escalation)")
+    escalated_count = Column(Integer, default=0, doc="Emails escalated for manual review")
+    resync_count = Column(Integer, default=0, doc="Emails that required re-sync")
+    
+    # Latency metrics (in seconds)
+    avg_response_latency = Column(Float, nullable=True, doc="Average response time in seconds")
+    max_response_latency = Column(Float, nullable=True, doc="Max response time in seconds")
+    min_response_latency = Column(Float, nullable=True, doc="Min response time in seconds")
+    
+    # Accuracy metrics
+    ocr_confidence_avg = Column(Float, nullable=True, doc="Average OCR confidence score")
+    classification_accuracy = Column(Float, nullable=True, doc="Classification accuracy %")
+    
+    # Category breakdown
+    category_breakdown = Column(JSON, nullable=True, doc="JSON breakdown by incident type")
+    language_breakdown = Column(JSON, nullable=True, doc="JSON breakdown by language")
+    
+    # Processing rate
+    automatic_processing_rate = Column(Float, nullable=True, doc="% of emails auto-processed")
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    def __repr__(self):
+        return f"<DailyMetrics(metric_date={self.metric_date})>"
+
+
+class HourlyMetrics(Base):
+    """
+    Hourly aggregated metrics for real-time analytics.
+    """
+    __tablename__ = "hourly_metrics"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    metric_hour = Column(DateTime(timezone=True), index=True, nullable=False, doc="Hour timestamp (truncated to hour)")
+    
+    # Volume metrics
+    total_emails_processed = Column(Integer, default=0)
+    emails_successful = Column(Integer, default=0)
+    
+    # Processing metrics
+    automatic_processing_count = Column(Integer, default=0)
+    escalated_count = Column(Integer, default=0)
+    
+    # Latency metrics (in seconds)
+    avg_response_latency = Column(Float, nullable=True)
+    
+    # Accuracy metrics
+    ocr_confidence_avg = Column(Float, nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    def __repr__(self):
+        return f"<HourlyMetrics(metric_hour={self.metric_hour})>"

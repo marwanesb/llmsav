@@ -25,7 +25,7 @@ export default function Agent1Panel() {
         setLoading(true);
         setError(null);
         try {
-            const response = await fetch('http://localhost:8000/api/v1/agent1/analyze', {
+            const response = await fetch('/api/v1/agent1/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text: text })

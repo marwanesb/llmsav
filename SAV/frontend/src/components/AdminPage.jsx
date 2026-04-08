@@ -498,7 +498,7 @@
   }
 
   // ─── Main AdminPage ───────────────────────────────────────────────────────────
-  export default function AdminPage() {
+  export default function AdminPage({ onViewAnalytics }) {
     const [tickets, setTickets] = useState(() => {
     // Initial populate from store's cache
     return JSON.parse(localStorage.getItem('sav_cached_tickets') || '[]');
@@ -805,6 +805,17 @@
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                   </svg>
                   Refresh
+                </button>
+                <button 
+                  className="analytics-btn" 
+                  onClick={onViewAnalytics}
+                  title="View performance analytics"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="12" y1="2" x2="12" y2="22" />
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  </svg>
+                  Analytics
                 </button>
               </div>
             </div>

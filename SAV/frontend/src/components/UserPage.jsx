@@ -147,7 +147,7 @@ export default function UserPage({ onSwitchRole }) {
   useEffect(() => {
     const fetchEmail = async () => {
       try {
-        const res = await fetch('http://localhost:8000/api/v1/latest-email');
+        const res = await fetch('/api/v1/latest-email');
         if (res.ok) {
           const data = await res.json();
           if (data && data.found) {
@@ -222,7 +222,7 @@ export default function UserPage({ onSwitchRole }) {
             try {
               console.log(`Sending image ${att.filename} to Agent 2 for analysis...`);
               const detectedMimeType = att.mime_type || 'image/jpeg';
-              const agent2Res = await fetch('http://localhost:8000/api/v1/agent2/analyze', {
+              const agent2Res = await fetch('/api/v1/agent2/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -260,7 +260,7 @@ export default function UserPage({ onSwitchRole }) {
       // Now run Agent 1 on the (potentially enriched) text
       const msgTextForAgent1 = `From: ${email.from}\nSubject: ${email.subject}\n\n${combinedMessage}`;
       console.log("Sending combined message to Agent 1:", msgTextForAgent1);
-      const agent1Res = await fetch('http://localhost:8000/api/v1/agent1/analyze', {
+      const agent1Res = await fetch('/api/v1/agent1/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: msgTextForAgent1 })
@@ -302,7 +302,7 @@ export default function UserPage({ onSwitchRole }) {
         attachments: email.attachments || []
       };
 
-      await fetch('http://localhost:8000/api/v1/tickets/approve', {
+      await fetch('/api/v1/tickets/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submitPayload)
