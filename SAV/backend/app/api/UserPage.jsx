@@ -47,6 +47,7 @@ export default function UserPage() {
         return saved ? JSON.parse(saved) : [];
     });
 
+
     const [selectedEmailId, setSelectedEmailId] = useState(null);
     const [formData, setFormData] = useState({
         vin: '', vehicle_model: '', mileage: '', language: '', category: '', has_image: false
@@ -62,7 +63,22 @@ export default function UserPage() {
     }
 
     useEffect(() => {
-        localStorage.setItem('sav_user_inbox', JSON.stringify(inbox));
+        try {
+            // Only save lightweight metadata, not full bodies or attachments
+            const lightweight = inbox.map(({ id, from, subject, receivedAt, isNew, status }) => ({
+                id, from, subject, receivedAt, isNew, status
+            }));
+            const serialized = JSON.stringify(lightweight);
+            if (serialized.length < 2 * 1024 * 1024) { // 2MB limit
+                localStorage.setItem('sav_user_inbox', serialized);
+            } else {
+                // Too large — only keep last 20 emails
+                localStorage.setItem('sav_user_inbox', JSON.stringify(lightweight.slice(0, 20)));
+            }
+        } catch (e) {
+            console.warn('Inbox cache failed:', e);
+            localStorage.removeItem('sav_user_inbox');
+        }
     }, [inbox]);
 
     useEffect(() => {
