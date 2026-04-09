@@ -270,8 +270,9 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                 font-size: 16px;
                 font-weight: 700;
                 letter-spacing: 0.3px;
-                margin: 0;
+                margin: 15px 0 0 0;
                 text-transform: uppercase;
+                text-align: center;
             }}
             .content {{
                 padding: 40px;
@@ -335,7 +336,7 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                     <div class="logo">
                         <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/DXC-Logo-2025.svg/1280px-DXC-Logo-2025.svg.png" alt="DXC Technology">
                     </div>
-                    <p class="company-name">Automotive Support</p>
+                    <p class="company-name">ITSM Support</p>
                 </div>
                 
                 <div class="content">
@@ -345,7 +346,7 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                 
                 <div class="footer">
                     <div class="footer-section">
-                        <strong>DXC Technology Automotive Support</strong>
+                        <strong>DXC Technology ITSM Support</strong>
                     </div>
                     <div class="footer-section">
                         This response was assisted by our AI Agent Engine.
