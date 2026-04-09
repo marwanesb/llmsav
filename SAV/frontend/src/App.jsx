@@ -3,11 +3,9 @@ import './App.css';
 import { checkHealth } from './api/client';
 import UserPage from './components/UserPage';
 import AdminPage from './components/AdminPage';
-import AnalyticsDashboard from './components/AnalyticsDashboard';
 
 export default function App() {
   const [role, setRole] = useState('admin'); // 'user' | 'admin'
-  const [adminView, setAdminView] = useState('tickets'); // 'tickets' | 'analytics'
   const [health, setHealth] = useState('pending');
 
   useEffect(() => {
@@ -43,7 +41,6 @@ export default function App() {
               className={`role-btn ${role === 'user' ? 'role-btn--active' : ''}`}
               onClick={() => {
                 setRole('user');
-                setAdminView('tickets');
               }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -62,33 +59,6 @@ export default function App() {
               </svg>
               Admin Panel
             </button>
-
-            {/* Admin view switcher - only show when in admin role */}
-            {role === 'admin' && (
-              <div className="admin-view-switcher">
-                <button
-                  className={`view-btn ${adminView === 'tickets' ? 'view-btn--active' : ''}`}
-                  onClick={() => setAdminView('tickets')}
-                  title="View ticket inbox"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                  </svg>
-                  Inbox
-                </button>
-                <button
-                  className={`view-btn ${adminView === 'analytics' ? 'view-btn--active' : ''}`}
-                  onClick={() => setAdminView('analytics')}
-                  title="View performance analytics"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="12" y1="2" x2="12" y2="22" />
-                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                  </svg>
-                  Analytics
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Health indicator */}
@@ -107,9 +77,7 @@ export default function App() {
       <main className="app-main">
         {role === 'user'
           ? <UserPage onSwitchRole={() => setRole('admin')} />
-          : adminView === 'analytics'
-          ? <AnalyticsDashboard onBackToTickets={() => setAdminView('tickets')} />
-          : <AdminPage onViewAnalytics={() => setAdminView('analytics')} />
+          : <AdminPage />
         }
       </main>
 
