@@ -237,7 +237,7 @@ function RelancePanel({ agent7_result }) {
 
 // ── Main ResultPanel ──────────────────────────────────────────────────────────
 
-export default function ResultPanel({ result, error, onRegenerate }) {
+export default function ResultPanel({ result, error, onRegenerate, onSend, isSending, isSent, canSend }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -298,6 +298,34 @@ export default function ResultPanel({ result, error, onRegenerate }) {
             </div>
           </div>
           <div className="header-actions">
+            {onSend && (
+              <button
+                id="send-response-btn"
+                className={`send-reply-btn ${isSent ? 'send-reply-btn--done' : ''}`}
+                onClick={onSend}
+                disabled={isSending || isSent || !canSend}
+                title={!canSend ? "Sender field does not contain a valid email address" : ""}
+              >
+                {isSending ? (
+                  <><span className="spinner" /> Sending...</>
+                ) : isSent ? (
+                  <>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Sent
+                  </>
+                ) : (
+                  <>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
+                    Send
+                  </>
+                )}
+              </button>
+            )}
             {onRegenerate && (
               <button id="regenerate-response-btn" className="regenerate-btn" onClick={onRegenerate}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

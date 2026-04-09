@@ -3,7 +3,7 @@
   import ResultPanel from './ResultPanel';
   import { UrgencyBadge } from './StatusBadge';
   import { getAllTickets, updateTicket, addTicket, deleteTicket, clearAllTickets } from '../store/tickets';
-  import { processTicket } from '../api/client';
+  import { processTicket, sendReplyEmail } from '../api/client';
 
   const GENERATION_STEPS = [
     { label: "Receiving and parsing email...", icon: "mail", sub: "Inbound Processing" },
@@ -255,6 +255,14 @@
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
+  }
+
+  function extractRecipientEmail(senderText) {
+    if (!senderText || typeof senderText !== 'string') return null;
+    const bracketMatch = senderText.match(/<\s*([^>\s]+@[^>\s]+)\s*>/);
+    if (bracketMatch?.[1]) return bracketMatch[1].trim();
+    const plainMatch = senderText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return plainMatch?.[0] || null;
   }
 
   const VEHICLE_BRANDS = [
@@ -515,6 +523,8 @@
     const [exportToDate, setExportToDate] = useState('');   // Export date range end
     const [exportScope, setExportScope] = useState('all');
     const [isExporting, setIsExporting] = useState(false);  // Export loading state
+    const [emailSendingId, setEmailSendingId] = useState(null);
+    const [emailSentIds, setEmailSentIds] = useState(() => new Set());
 
     const loadTickets = useCallback(async () => {
       try {
@@ -670,6 +680,40 @@
         await loadTickets();
       } finally {
         setGeneratingId(null);
+      }
+    };
+
+    const handleSendResponse = async (ticket) => {
+      const recipient = extractRecipientEmail(ticket?.customerName);
+      const responseText = ticket?.aiResult?.response_draft?.response_text?.trim();
+      if (!recipient) {
+        alert('No customer email address found in sender field.');
+        return;
+      }
+      if (!responseText) {
+        alert('No AI response draft available to send.');
+        return;
+      }
+
+      const subjectBase = ticket?.subject?.trim() || 'Support Request';
+      const subject = /^re:/i.test(subjectBase) ? subjectBase : `Re: ${subjectBase}`;
+
+      const proceed = window.confirm(`Send this response to ${recipient}?`);
+      if (!proceed) return;
+
+      setEmailSendingId(ticket.id);
+      try {
+        await sendReplyEmail({
+          to_email: recipient,
+          subject,
+          body: responseText,
+        });
+        setEmailSentIds(prev => new Set(prev).add(ticket.id));
+      } catch (err) {
+        const message = err?.response?.data?.detail || err?.message || 'Failed to send email.';
+        alert(message);
+      } finally {
+        setEmailSendingId(null);
       }
     };
 
@@ -1025,6 +1069,10 @@
                       result={selectedTicket.aiResult}
                       error={null}
                       onRegenerate={() => handleGenerateResponse(selectedTicket)}
+                      onSend={() => handleSendResponse(selectedTicket)}
+                      isSending={emailSendingId === selectedTicket.id}
+                      isSent={emailSentIds.has(selectedTicket.id)}
+                      canSend={Boolean(extractRecipientEmail(selectedTicket.customerName))}
                     />
                   </div>
                 ) : null}

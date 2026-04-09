@@ -160,7 +160,7 @@
 }
 
 /* ── Copy & Regenerate buttons ────────────────────────────────────────── */
-.copy-btn, .regenerate-btn {
+.copy-btn, .regenerate-btn, .send-reply-btn {
   display: flex; align-items: center; gap: 5px;
   padding: 6px 14px;
   border: 1px solid #d1d5db; border-radius: 7px;
@@ -168,7 +168,7 @@
   font-size: 12px; font-weight: 500; font-family: inherit;
   cursor: pointer; transition: all 0.15s; flex-shrink: 0;
 }
-.copy-btn:hover, .regenerate-btn:hover { border-color: #002F6C; color: #002F6C; background: #f0f4ff; }
+.copy-btn:hover, .regenerate-btn:hover, .send-reply-btn:not(:disabled):hover { border-color: #002F6C; color: #002F6C; background: #f0f4ff; }
 
 .regenerate-btn {
   border-color: #0d948844;
@@ -178,6 +178,33 @@
   border-color: #0d9488;
   background: #f0fdfa;
   color: #0d9488;
+}
+
+.send-reply-btn {
+  border-color: #0f766e44;
+  color: #0f766e;
+}
+
+.send-reply-btn:not(:disabled):hover {
+  border-color: #0f766e;
+  background: #f0fdf9;
+  color: #0f766e;
+}
+
+.send-reply-btn--done {
+  border-color: #16a34a44;
+  color: #16a34a;
+  background: #f0fdf4;
+}
+
+.send-reply-btn--done:not(:disabled):hover {
+  border-color: #16a34a;
+  color: #16a34a;
+}
+
+.send-reply-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* ── Response text ──────────────────────────────────────────────────────── */

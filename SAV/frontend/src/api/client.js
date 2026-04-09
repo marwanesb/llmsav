@@ -98,3 +98,12 @@ export async function simulateEmail(payload) {
   return response.data;
 }
 
+/**
+ * Send an outbound reply email to a customer
+ * @param {Object} payload {to_email, subject, body}
+ */
+export async function sendReplyEmail(payload) {
+  const response = await api.post('/emails/send', payload);
+  return response.data;
+}
+
