@@ -398,15 +398,17 @@ def _normalize_vin(raw_vin: Any) -> str:
     if raw_vin is None:
         return DEFAULT_UNKNOWN_VIN
 
-    # Extract alphanumeric characters and uppercase
-    cleaned = "".join(ch for ch in str(raw_vin).upper() if ch.isalnum())
-    if not cleaned:
-        return DEFAULT_UNKNOWN_VIN
+    raw_str = str(raw_vin).upper()
 
     # Priority: Extract standard 17-char VIN
-    match_17 = re.search(r"[A-Z0-9]{17}", cleaned)
+    match_17 = re.search(r"\b[A-Z0-9]{17}\b", raw_str)
     if match_17:
         return match_17.group(0)
+
+    # Fallback: Extract alphanumeric characters
+    cleaned = "".join(ch for ch in raw_str if ch.isalnum())
+    if not cleaned:
+        return DEFAULT_UNKNOWN_VIN
 
     # Fallback: Truncate or validate length
     if len(cleaned) > MAX_VIN_LENGTH:

@@ -27,9 +27,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan
     )
     
+    # Explicit CORS Policy Configuration
+    # In production, replace "*" with your frontend domain (e.g., "https://my-frontend.vercel.app")
+    allowed_origins = ["*"]
+
     app.add_middleware(
         CORSMiddleware, 
-        allow_origins=["*"], 
+        allow_origins=allowed_origins, 
         allow_credentials=True, 
         allow_methods=["*"], 
         allow_headers=["*"]

@@ -111,7 +111,7 @@ def parse_email(request: Agent1Request) -> Agent1Response:
         category = "billing"
     elif any(w in lower_text for w in ["software", "app", "connect", "bluetooth", "logiciel"]):
         category = "software"
-    elif any(w in lower_text for w in ["start", "battery", "engine", "breakdown", "error", "drivable", "issue", "problem", "panne", "demarre", "tire"]):
+    elif any(w in lower_text for w in ["start", "battery", "engine", "moteur", "voyant", "breakdown", "error", "drivable", "issue", "problem", "panne", "demarre", "tire"]):
         category = "breakdown"
 
     return Agent1Response(
