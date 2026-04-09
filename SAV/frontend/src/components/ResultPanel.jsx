@@ -303,8 +303,8 @@ export default function ResultPanel({ result, error, onRegenerate, onSend, isSen
                 id="send-response-btn"
                 className={`send-reply-btn ${isSent ? 'send-reply-btn--done' : ''}`}
                 onClick={onSend}
-                disabled={isSending || isSent || !canSend}
-                title={!canSend ? "Sender field does not contain a valid email address" : ""}
+                disabled={isSending || !canSend}
+                title={!canSend ? "Sender field does not contain a valid email address" : isSent ? "Click to resend" : ""}
               >
                 {isSending ? (
                   <><span className="spinner" /> Sending...</>
@@ -313,7 +313,7 @@ export default function ResultPanel({ result, error, onRegenerate, onSend, isSen
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                    Sent
+                    Resend
                   </>
                 ) : (
                   <>

@@ -208,6 +208,148 @@ class SendEmailRequest(BaseModel):
     body: str
 
 
+def generate_html_email(subject: str, body: str, reference_id: Optional[str] = None) -> str:
+    """Generate a professional HTML email template with DXC Technology branding."""
+    # Format the body text with proper line breaks
+    formatted_body = body.replace('\n', '<br>')
+    
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{subject}</title>
+        <style>
+            body {{
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                background-color: #f5f5f5;
+                margin: 0;
+                padding: 0;
+            }}
+            .container {{
+                width: 100%;
+                background-color: #f5f5f5;
+                padding: 20px 0;
+            }}
+            .email-wrapper {{
+                max-width: 600px;
+                margin: 0 auto;
+                background-color: #ffffff;
+                border-radius: 8px;
+                overflow: hidden;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }}
+            .header {{
+                background: linear-gradient(135deg, #002F6C 0%, #004B9A 100%);
+                padding: 30px 20px;
+                text-align: center;
+                border-bottom: 4px solid #E31937;
+            }}
+            .logo {{
+                height: 50px;
+                margin-bottom: 15px;
+            }}
+            .company-name {{
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                margin: 0;
+            }}
+            .content {{
+                padding: 30px;
+            }}
+            .content h1 {{
+                color: #002F6C;
+                font-size: 18px;
+                margin: 0 0 20px 0;
+                font-weight: 600;
+            }}
+            .content p {{
+                margin: 0 0 15px 0;
+                color: #555;
+                line-height: 1.8;
+            }}
+            .content p:last-child {{
+                margin-bottom: 0;
+            }}
+            .footer {{
+                background-color: #f8f9fa;
+                padding: 20px;
+                border-top: 1px solid #e5e7eb;
+                font-size: 12px;
+                color: #666;
+                text-align: center;
+            }}
+            .footer-section {{
+                margin-bottom: 10px;
+            }}
+            .footer-section:last-child {{
+                margin-bottom: 0;
+            }}
+            .footer-note {{
+                color: #999;
+                font-size: 11px;
+                margin-top: 15px;
+                padding-top: 15px;
+                border-top: 1px solid #e5e7eb;
+            }}
+            .divider {{
+                height: 1px;
+                background-color: #e5e7eb;
+                margin: 20px 0;
+            }}
+            a {{
+                color: #002F6C;
+                text-decoration: none;
+            }}
+            a:hover {{
+                text-decoration: underline;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="email-wrapper">
+                <div class="header">
+                    <svg class="logo" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+                        <!-- DXC Technology simplified logo -->
+                        <rect x="10" y="10" width="12" height="40" fill="#E31937"/>
+                        <polygon points="35,10 50,40 35,40" fill="white"/>
+                        <polygon points="60,10 75,40 60,40" fill="white"/>
+                        <text x="90" y="38" font-size="20" font-weight="bold" fill="white">DXC</text>
+                    </svg>
+                    <p class="company-name">DXC Automotive Support</p>
+                </div>
+                
+                <div class="content">
+                    <h1>{subject}</h1>
+                    <p>{formatted_body}</p>
+                </div>
+                
+                <div class="footer">
+                    <div class="footer-section">
+                        <strong>DXC Technology Automotive Support</strong>
+                    </div>
+                    <div class="footer-section">
+                        This response was assisted by our AI Agent Engine.
+                    </div>
+                    <div class="footer-section">
+                        DXC Technology © 2026. All rights reserved.
+                    </div>
+                    {f'<div class="footer-note">Reference ID: {reference_id}</div>' if reference_id else ''}
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return html
+
+
 @router.get("/settings/email")
 def get_email_settings() -> dict[str, str]:
     return {"email": _email_settings.get("email", "")}
@@ -253,11 +395,21 @@ def send_email(payload: SendEmailRequest) -> dict[str, Any]:
             detail="EMAIL_ADDRESS and EMAIL_PASSWORD must be configured to send emails",
         )
 
+    # Generate professional HTML email with DXC Technologies branding
+    html_content = generate_html_email(
+        subject=payload.subject,
+        body=payload.body,
+        reference_id=str(uuid.uuid4())[:12].upper()
+    )
+
     message = EmailMessage()
     message["From"] = sender_email
     message["To"] = payload.to_email
     message["Subject"] = payload.subject
+    
+    # Set both text and HTML versions
     message.set_content(payload.body)
+    message.add_alternative(html_content, subtype="html")
 
     try:
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:

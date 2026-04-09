@@ -697,8 +697,14 @@
 
       const subjectBase = ticket?.subject?.trim() || 'Support Request';
       const subject = /^re:/i.test(subjectBase) ? subjectBase : `Re: ${subjectBase}`;
+      
+      // Check if email was already sent before
+      const alreadySent = emailSentIds.has(ticket.id);
+      const confirmMsg = alreadySent 
+        ? `Resend this response to ${recipient}?` 
+        : `Send this response to ${recipient}?`;
 
-      const proceed = window.confirm(`Send this response to ${recipient}?`);
+      const proceed = window.confirm(confirmMsg);
       if (!proceed) return;
 
       setEmailSendingId(ticket.id);
@@ -709,6 +715,7 @@
           body: responseText,
         });
         setEmailSentIds(prev => new Set(prev).add(ticket.id));
+        alert('✓ Email sent successfully!');
       } catch (err) {
         const message = err?.response?.data?.detail || err?.message || 'Failed to send email.';
         alert(message);

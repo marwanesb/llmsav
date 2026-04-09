@@ -37,6 +37,16 @@ export default function App() {
           {/* Role switcher in center */}
           <div className="role-switcher">
             <button
+              id="role-admin-btn"
+              className={`role-btn ${role === 'admin' ? 'role-btn--active role-btn--admin' : ''}`}
+              onClick={() => setRole('admin')}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              Admin Panel
+            </button>
+            <button
               id="role-user-btn"
               className={`role-btn ${role === 'user' ? 'role-btn--active' : ''}`}
               onClick={() => setRole('user')}
@@ -47,16 +57,7 @@ export default function App() {
               </svg>
               Customer Portal
             </button>
-            <button
-              id="role-admin-btn"
-              className={`role-btn ${role === 'admin' ? 'role-btn--active role-btn--admin' : ''}`}
-              onClick={() => setRole('admin')}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              Admin Panel
-            </button>
+            
           </div>
 
           {/* Health indicator */}
