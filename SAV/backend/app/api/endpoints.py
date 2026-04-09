@@ -6,9 +6,11 @@ import json
 import uuid
 import imaplib
 import email as email_lib
+import smtplib
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
 from pydantic import BaseModel
+from email.message import EmailMessage
 from dotenv import load_dotenv
 from io import BytesIO
 
@@ -29,6 +31,7 @@ from app.services.vectorstore.chroma_store import get_vector_store
 from app.services.storage.minio_client import get_minio_client
 from app.services.llm.provider import get_llm_provider
 from app.services.lang.detector import detect_language
+from app.services.ticket_store import get_ticket_store
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import TicketTrace
@@ -56,6 +59,15 @@ EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 IMAP_HOST = os.getenv("IMAP_HOST", "imap.zoho.com")
 IMAP_PORT = int(os.getenv("IMAP_PORT", "993"))
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.zoho.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+
+
+# Shared mailbox state used by polling/webhook flows.
+latest_email_store: dict[str, Any] = {"data": None}
+_email_settings: dict[str, str] = {
+    "email": os.getenv("EMAIL_ADDRESS", "")
+}
 
 
 
@@ -178,6 +190,87 @@ class ConnectionManager:
 
 
 ws_manager = ConnectionManager()
+
+
+class EmailSettingsRequest(BaseModel):
+    email: str
+
+
+class WebhookEmailRequest(BaseModel):
+    sender: str
+    subject: str
+    body: str
+
+
+class SendEmailRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str
+
+
+@router.get("/settings/email")
+def get_email_settings() -> dict[str, str]:
+    return {"email": _email_settings.get("email", "")}
+
+
+@router.post("/settings/email")
+def update_email_settings(payload: EmailSettingsRequest) -> dict[str, Any]:
+    _email_settings["email"] = payload.email.strip()
+    return {"success": True, "email": _email_settings["email"]}
+
+
+@router.post("/webhook/email")
+async def receive_webhook_email(payload: WebhookEmailRequest) -> dict[str, Any]:
+    parsed = parse_email(Agent1Request(text=payload.body))
+    parsed_data = parsed.model_dump() if hasattr(parsed, "model_dump") else parsed.dict()
+
+    ticket = {
+        "customerName": payload.sender,
+        "subject": payload.subject,
+        "customer_message": payload.body,
+        "vin": parsed_data.get("vin", ""),
+        "model": parsed_data.get("vehicle_model", ""),
+        "mileage": parsed_data.get("mileage", ""),
+        "language": parsed_data.get("language", ""),
+        "category": parsed_data.get("category", "other"),
+        "status": "pending",
+    }
+
+    created = get_ticket_store().add(ticket)
+    latest_email_store["data"] = created
+    await ws_manager.broadcast({"type": "new_email", "payload": created})
+    return {"success": True, "ticket": created}
+
+
+@router.post("/emails/send")
+def send_email(payload: SendEmailRequest) -> dict[str, Any]:
+    sender_email = os.getenv("EMAIL_ADDRESS", "").strip()
+    sender_password = os.getenv("EMAIL_PASSWORD", "").strip()
+
+    if not sender_email or not sender_password:
+        raise HTTPException(
+            status_code=400,
+            detail="EMAIL_ADDRESS and EMAIL_PASSWORD must be configured to send emails",
+        )
+
+    message = EmailMessage()
+    message["From"] = sender_email
+    message["To"] = payload.to_email
+    message["Subject"] = payload.subject
+    message.set_content(payload.body)
+
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
+            server.ehlo()
+            if SMTP_PORT == 587:
+                server.starttls()
+                server.ehlo()
+            server.login(sender_email, sender_password)
+            server.send_message(message)
+        return {"success": True}
+    except Exception as e:
+        logger.error(f"SMTP send failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {e}")
 
 
 @router.websocket("/ws/notifications")
