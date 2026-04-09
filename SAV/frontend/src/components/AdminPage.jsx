@@ -1020,10 +1020,10 @@
                         return (
                           <div key={idx} className="attachment-item">
                             <img 
-                              src={att.data || `http://localhost:8000${att.path || att.url || ''}`} 
+                              src={att.data || `http://127.0.0.1:8000${att.path || att.url || ''}`} 
                               alt={att.filename || 'Attachment'} 
                               className="attachment-img"
-                              onClick={() => window.open(att.data || `http://localhost:8000${att.path || att.url || ''}`, '_blank')}
+                              onClick={() => window.open(att.data || `http://127.0.0.1:8000${att.path || att.url || ''}`, '_blank')}
                             />
                             <div className="attachment-name">{att.filename}</div>
                           </div>

@@ -240,13 +240,13 @@ class AnalyticsService:
             }
 
         # Aggregate all metrics
-        total_processed = sum(m.get("total_emails_processed", 0) for m in metrics)
-        total_successful = sum(m.get("emails_successful", 0) for m in metrics)
-        total_escalated = sum(m.get("escalated_count", 0) for m in metrics)
-        total_automatic = sum(m.get("automatic_processing_count", 0) for m in metrics)
+        total_processed = sum((m.get("total_emails_processed") or 0) for m in metrics)
+        total_successful = sum((m.get("emails_successful") or 0) for m in metrics)
+        total_escalated = sum((m.get("escalated_count") or 0) for m in metrics)
+        total_automatic = sum((m.get("automatic_processing_count") or 0) for m in metrics)
 
-        avg_latency = sum(m.get("avg_response_latency", 0) for m in metrics) / len(metrics) if metrics else 0
-        ocr_avg = sum(m.get("ocr_confidence_avg", 0) for m in metrics) / len(metrics) if metrics else 0
+        avg_latency = sum((m.get("avg_response_latency") or 0) for m in metrics) / len(metrics) if metrics else 0
+        ocr_avg = sum((m.get("ocr_confidence_avg") or 0) for m in metrics) / len(metrics) if metrics else 0
 
         auto_rate = (total_automatic / total_processed * 100) if total_processed > 0 else 0
         escalation_rate = (total_escalated / total_processed * 100) if total_processed > 0 else 0
@@ -284,17 +284,139 @@ class AnalyticsService:
         return {result[0] or "Unknown": result[1] for result in results}
 
     @staticmethod
+    def get_agent_metrics(db: Session, days: int = 7) -> List[Dict]:
+        """Aggregate performance metrics specifically for each autonomous agent."""
+        end_date = date.today()
+        start_date = end_date - timedelta(days=days)
+        start_datetime = datetime.combine(start_date, datetime.min.time())
+        end_datetime = datetime.combine(end_date, datetime.max.time())
+
+        tickets = db.query(TicketTrace).filter(
+            and_(
+                TicketTrace.created_at >= start_datetime,
+                TicketTrace.created_at <= end_datetime,
+            )
+        ).all()
+
+        total = len(tickets)
+        if total == 0:
+            return []
+
+        # Agent 1: Reception & Routing
+        langs = {}
+        for t in tickets:
+            l = t.language or 'unknown'
+            langs[l] = langs.get(l, 0) + 1
+        a1 = {
+            "id": "agent-1",
+            "name": "Reception & Routing",
+            "kpi": f"{total}",
+            "kpi_label": "Emails Parsed",
+            "status": "Online",
+            "details": f"Top Language: {max(langs, key=langs.get) if langs else 'N/A'}"
+        }
+
+        # Agent 2: Text Extraction (OCR/Vision)
+        ocr_tickets = [t.ocr_score for t in tickets if t.ocr_score is not None]
+        avg_ocr = (sum(ocr_tickets) / len(ocr_tickets)) if ocr_tickets else 0
+        a2 = {
+            "id": "agent-2",
+            "name": "Vision / OCR",
+            "kpi": f"{avg_ocr * 100:.1f}%",
+            "kpi_label": "Avg Confidence",
+            "status": "Online",
+            "details": f"{len(ocr_tickets)} documents processed"
+        }
+
+        # Agent 3: Intent & Entity Extraction
+        classified = [t for t in tickets if t.classification]
+        a3 = {
+            "id": "agent-3",
+            "name": "Semantic Analyzer",
+            "kpi": f"{(len(classified) / total * 100):.1f}%",
+            "kpi_label": "Classification Rate",
+            "status": "Online",
+            "details": f"{len(classified)} intents categorized"
+        }
+
+        # Agent 4: Data Validation
+        valid_cnt = 0
+        for t in tickets:
+            if t.validation_result:
+                if isinstance(t.validation_result, dict):
+                    if t.validation_result.get("is_valid", False) or t.validation_result.get("valid", False):
+                        valid_cnt += 1
+                elif isinstance(t.validation_result, str):
+                    if "valid" in t.validation_result.lower():
+                        valid_cnt += 1
+            elif t.status in ["validated", "completed"]:
+                valid_cnt += 1
+
+        a4 = {
+            "id": "agent-4",
+            "name": "Business Logic Validator",
+            "kpi": f"{(valid_cnt / total * 100):.1f}%",
+            "kpi_label": "Validation Pass Rate",
+            "status": "Online",
+            "details": f"{total - valid_cnt} anomalies detected"
+        }
+
+        # Agent 5: RAG Matching
+        rag_tickets = [t.rag_score for t in tickets if t.rag_score is not None]
+        avg_rag = (sum(rag_tickets) / len(rag_tickets)) if rag_tickets else 0
+        a5 = {
+            "id": "agent-5",
+            "name": "Knowledge Matcher (RAG)",
+            "kpi": f"{avg_rag * 100:.1f}%",
+            "kpi_label": "Similarity Score",
+            "status": "Online",
+            "details": f"{len(rag_tickets)} database queries matched"
+        }
+
+        # Agent 6: Response Generator
+        generated = [t for t in tickets if t.generated_response]
+        a6 = {
+            "id": "agent-6",
+            "name": "Drafting / Orchestrator",
+            "kpi": f"{(len(generated) / total * 100):.1f}%",
+            "kpi_label": "Response Gen Rate",
+            "status": "Online",
+            "details": f"{len(generated)} drafts finalized"
+        }
+
+        return [a1, a2, a3, a4, a5, a6]
+
+    @staticmethod
     def _metric_to_dict(metric) -> Dict:
         """Convert metric object to dictionary."""
+        cat_breakdown = metric.category_breakdown
+        if isinstance(cat_breakdown, str):
+            try:
+                cat_breakdown = json.loads(cat_breakdown)
+            except:
+                cat_breakdown = {}
+        elif not cat_breakdown:
+            cat_breakdown = {}
+            
+        lang_breakdown = metric.language_breakdown
+        if isinstance(lang_breakdown, str):
+            try:
+                lang_breakdown = json.loads(lang_breakdown)
+            except:
+                lang_breakdown = {}
+        elif not lang_breakdown:
+            lang_breakdown = {}
+
         return {
-            "metric_date": metric.metric_date,
-            "total_emails_processed": metric.total_emails_processed,
-            "emails_successful": metric.emails_successful,
-            "emails_failed": metric.emails_failed,
-            "automatic_processing_count": metric.automatic_processing_count,
-            "escalated_count": metric.escalated_count,
-            "avg_response_latency": metric.avg_response_latency,
-            "ocr_confidence_avg": metric.ocr_confidence_avg,
-            "automatic_processing_rate": metric.automatic_processing_rate,
-            "category_breakdown": json.loads(metric.category_breakdown or "{}"),
+            "metric_date": getattr(metric, "metric_date", None),
+            "total_emails_processed": getattr(metric, "total_emails_processed", 0),
+            "emails_successful": getattr(metric, "emails_successful", 0),
+            "emails_failed": getattr(metric, "emails_failed", 0),
+            "automatic_processing_count": getattr(metric, "automatic_processing_count", 0),
+            "escalated_count": getattr(metric, "escalated_count", 0),
+            "avg_response_latency": getattr(metric, "avg_response_latency", 0),
+            "ocr_confidence_avg": getattr(metric, "ocr_confidence_avg", 0),
+            "automatic_processing_rate": getattr(metric, "automatic_processing_rate", 0),
+            "category_breakdown": cat_breakdown,
+            "language_breakdown": lang_breakdown,
         }

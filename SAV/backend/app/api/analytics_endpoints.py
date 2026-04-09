@@ -32,6 +32,12 @@ def get_categories(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_
     """Get incident category breakdown."""
     return {"data": AnalyticsService.get_category_breakdown(db, days)}
 
+@router.get("/agents")
+def get_agents(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db)):
+    """Get individual performance metrics for each autonomous agent."""
+    return {"data": AnalyticsService.get_agent_metrics(db, days)}
+
+
 @router.post("/refresh")
 def refresh_analytics(target_date: Optional[date] = None, db: Session = Depends(get_db)):
     """Manually trigger calculation of daily metrics."""
