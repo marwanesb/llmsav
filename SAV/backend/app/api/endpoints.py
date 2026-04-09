@@ -238,54 +238,69 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                 max-width: 600px;
                 margin: 0 auto;
                 background-color: #ffffff;
-                border-radius: 8px;
+                border-radius: 12px;
                 overflow: hidden;
-                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
             }}
             .header {{
-                background: linear-gradient(135deg, #002F6C 0%, #004B9A 100%);
-                padding: 30px 20px;
+                background: linear-gradient(135deg, #6B46C1 0%, #7C3AED 50%, #8B5CF6 100%);
+                padding: 40px 20px;
                 text-align: center;
-                border-bottom: 4px solid #E31937;
             }}
             .logo {{
-                height: 50px;
-                margin-bottom: 15px;
+                height: 60px;
+                margin-bottom: 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }}
+            .logo img {{
+                height: 100%;
+                width: auto;
+                max-width: 200px;
             }}
             .company-name {{
                 color: #ffffff;
-                font-size: 14px;
-                font-weight: 600;
-                letter-spacing: 0.5px;
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
                 margin: 0;
+                text-transform: uppercase;
             }}
             .content {{
-                padding: 30px;
+                padding: 40px;
             }}
             .content h1 {{
-                color: #002F6C;
-                font-size: 18px;
+                color: #6B46C1;
+                font-size: 20px;
                 margin: 0 0 20px 0;
-                font-weight: 600;
+                font-weight: 700;
+                line-height: 1.4;
             }}
             .content p {{
-                margin: 0 0 15px 0;
+                margin: 0 0 16px 0;
                 color: #555;
                 line-height: 1.8;
+                font-size: 14px;
             }}
             .content p:last-child {{
                 margin-bottom: 0;
             }}
             .footer {{
-                background-color: #f8f9fa;
-                padding: 20px;
-                border-top: 1px solid #e5e7eb;
+                background-color: #f8fafc;
+                padding: 24px 20px;
+                border-top: 1px solid #e2e8f0;
                 font-size: 12px;
                 color: #666;
                 text-align: center;
             }}
             .footer-section {{
-                margin-bottom: 10px;
+                margin-bottom: 8px;
+                color: #555;
+            }}
+            .footer-section strong {{
+                color: #6B46C1;
+                font-weight: 600;
             }}
             .footer-section:last-child {{
                 margin-bottom: 0;
@@ -293,18 +308,14 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
             .footer-note {{
                 color: #999;
                 font-size: 11px;
-                margin-top: 15px;
-                padding-top: 15px;
-                border-top: 1px solid #e5e7eb;
-            }}
-            .divider {{
-                height: 1px;
-                background-color: #e5e7eb;
-                margin: 20px 0;
+                margin-top: 16px;
+                padding-top: 16px;
+                border-top: 1px solid #e2e8f0;
             }}
             a {{
-                color: #002F6C;
+                color: #6B46C1;
                 text-decoration: none;
+                font-weight: 500;
             }}
             a:hover {{
                 text-decoration: underline;
@@ -315,14 +326,10 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
         <div class="container">
             <div class="email-wrapper">
                 <div class="header">
-                    <svg class="logo" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
-                        <!-- DXC Technology simplified logo -->
-                        <rect x="10" y="10" width="12" height="40" fill="#E31937"/>
-                        <polygon points="35,10 50,40 35,40" fill="white"/>
-                        <polygon points="60,10 75,40 60,40" fill="white"/>
-                        <text x="90" y="38" font-size="20" font-weight="bold" fill="white">DXC</text>
-                    </svg>
-                    <p class="company-name">DXC Automotive Support</p>
+                    <div class="logo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/DXC-Logo-2025.svg/1280px-DXC-Logo-2025.svg.png" alt="DXC Technology">
+                    </div>
+                    <p class="company-name">Automotive Support</p>
                 </div>
                 
                 <div class="content">
