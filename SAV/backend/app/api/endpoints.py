@@ -246,6 +246,10 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                 background: linear-gradient(135deg, #6B46C1 0%, #7C3AED 50%, #8B5CF6 100%);
                 padding: 40px 20px;
                 text-align: center;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
             }}
             .logo {{
                 height: 60px;
@@ -253,11 +257,13 @@ def generate_html_email(subject: str, body: str, reference_id: Optional[str] = N
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                width: 100%;
             }}
             .logo img {{
                 height: 100%;
                 width: auto;
                 max-width: 200px;
+                display: block;
             }}
             .company-name {{
                 color: #ffffff;
