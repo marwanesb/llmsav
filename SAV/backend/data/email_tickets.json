@@ -1,0 +1,41 @@
+[
+  {
+    "id": "email-e16a5c9b",
+    "submittedAt": "2026-03-27T11:47:38.287929",
+    "customerName": "oussama.echouiyab11@gmail.com",
+    "customer_message": "Hello, my 2022 Peugeot 208 has not started this morning. The battery is fine. VIN: VF3CCHMZ6LT123456. Mileage is around 34,500 km. Please help.",
+    "subject": "Peugeot 208 won't start",
+    "vin": "VF3CCHMZ6LT123456",
+    "model": "208",
+    "mileage": "34500",
+    "status": "processed",
+    "language": "en",
+    "aiResult": {
+      "detected_language": "en",
+      "normalized_context": {
+        "detected_language": "en",
+        "issue_summary": "2022 Peugeot 208 battery is fine but vehicle won't start in the morning",
+        "urgency": "low",
+        "key_entities": {
+          "vin": "VF3CCHMZ6LT123456",
+          "model": "208",
+          "mileage": "34500",
+          "year": "2022"
+        }
+      },
+      "match_result": {
+        "match_status": "no_match",
+        "confidence_score": 0,
+        "top_matches": [],
+        "reasoning": "No similar cases or knowledge-base articles were found. The knowledge base may be empty \u2014 consider ingesting historical tickets."
+      },
+      "response_draft": {
+        "response_text": "Subject: Follow-up on Your Vehicle's Start-Up Issue\n\nDear Customer,\n\nI hope this message finds you well. I am writing to follow up on your recent concern regarding your 2022 Peugeot 208 vehicle, which has been experiencing issues starting in the morning.\n\nThank you for bringing this matter to our attention. Based on the information provided, it appears that your battery is functioning properly, but there may be another issue preventing your vehicle from starting. Given the specifics of your vehicle (VIN: VF3CCHMZ6LT123456), model (208), and year (2022), we have reviewed historical data to ensure a comprehensive understanding of your situation.\n\nTo better assist you, I would like to request some additional information. Could you please provide us with the following details? First, can you confirm if you are experiencing any unusual noises or vibrations when attempting to start the vehicle? Second, do you notice any dashboard lights that might be indicating an issue? Lastly, have you recently made any modifications to your vehicle's electrical system?\n\nYour cooperation in providing these additional details will help us identify and resolve the problem more effectively. If you need assistance with accessing your vehicle\u2019s diagnostic codes or if there are any other specific steps we can take to troubleshoot this issue, please let me know.\n\nThank you for your patience as we work through this together. We value your feedback and look forward to resolving this matter promptly.\n\nSincerely,\nYour SAV Automobile Team",
+        "mode": "escalation",
+        "evidence_summary": "Used 0 retrieved cases to inform the response."
+      },
+      "status_path_taken": "escalation",
+      "agent7_result": null
+    }
+  }
+]

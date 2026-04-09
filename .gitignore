@@ -1,0 +1,79 @@
+# ============================================================
+# LLM-Agent-SAV — Root .gitignore
+# ============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+lib/
+lib64/
+wheels/
+*.whl
+pip-log.txt
+
+# --- Virtual Environments ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Environment & Secrets ---
+.env
+*.env
+!.env.example
+!**/.env.example
+
+# --- Data & Vector Store ---
+data/vectorstore/
+*.chroma
+*.db
+
+# Chroma vector DB
+SAV/backend/data/vectorstore/
+*.sqlite3
+
+# --- Storage ---
+minio-data/
+
+# --- Logs ---
+*.log
+pytest_log.txt
+pytest_error.log
+
+# --- Testing ---
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Node & Frontend ---
+node_modules/
+.cache/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env.local
+.env.*.local
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Temp ---
+tmp/
+temp/

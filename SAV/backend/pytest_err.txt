@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    from app.main import app
+  File "C:\Users\oechouiyab\Desktop\LLM-Agent-SAV-Email\SAV\backend\app\main.py", line 8, in <module>
+    from app.services.email_listener import start_imap_listener_loop
+  File "C:\Users\oechouiyab\Desktop\LLM-Agent-SAV-Email\SAV\backend\app\services\email_listener.py", line 12, in <module>
+    from app.api.endpoints import ws_manager, latest_email_store
+ImportError: cannot import name 'latest_email_store' from 'app.api.endpoints' (C:\Users\oechouiyab\Desktop\LLM-Agent-SAV-Email\SAV\backend\app\api\endpoints.py)

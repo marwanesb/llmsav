@@ -1,0 +1,29 @@
+# ============================================================
+# LLM-Agent-SAV — Frontend .gitignore
+# ============================================================
+
+# --- Node ---
+node_modules/
+dist/
+.cache/
+
+# --- Vite ---
+.vite/
+
+# --- Environment ---
+.env
+.env.local
+.env.*.local
+
+# --- Logs ---
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- IDE ---
+.vscode/
+.idea/
